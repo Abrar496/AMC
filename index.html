@@ -40,9 +40,7 @@
     gap: 12px;
     box-sizing: border-box;
   }
-  .amc-a4-sheet.layout-3 { grid-template-columns: 1fr; }
-  .amc-a4-sheet.layout-4 { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 640px) { .amc-a4-sheet.layout-4 { grid-template-columns: 1fr; } }
+  .amc-a4-sheet.layout-3, .amc-a4-sheet.layout-4 { grid-template-columns: 1fr; }
   .amc-admit-card {
     border: 1.5px dashed #64748b;
     border-radius: 7px;
@@ -74,9 +72,9 @@
   .amc-qr-box img, .amc-qr-box svg { display: block; width: 100%; height: 100%; }
   .amc-pdf-stage { width: 740px !important; background: #ffffff !important; color: #0f172a !important; padding: 0 !important; margin: 0 !important; }
   .amc-pdf-stage .amc-sheet-label { display: none !important; }
-  .amc-pdf-stage .amc-a4-sheet { width: 740px !important; height: 1046px !important; min-height: 1046px !important; max-height: 1046px !important; margin: 0 !important; padding: 8px !important; border: none !important; border-radius: 0 !important; gap: 10px !important; overflow: hidden !important; box-sizing: border-box !important; }
+  .amc-pdf-stage .amc-a4-sheet { width: 740px !important; height: 1012px !important; min-height: 1012px !important; max-height: 1012px !important; margin: 0 !important; padding: 4px !important; border: none !important; border-radius: 0 !important; gap: 8px !important; overflow: hidden !important; box-sizing: border-box !important; }
   .amc-pdf-stage .amc-a4-sheet.layout-3 { grid-template-columns: 1fr !important; grid-template-rows: repeat(3, 1fr) !important; }
-  .amc-pdf-stage .amc-a4-sheet.layout-4 { grid-template-columns: repeat(2, 1fr) !important; grid-template-rows: repeat(2, 1fr) !important; }
+  .amc-pdf-stage .amc-a4-sheet.layout-4 { grid-template-columns: 1fr !important; grid-template-rows: repeat(4, 1fr) !important; }
 
   @page { size: A4 portrait; margin: 7mm; }
   @media print {
@@ -99,7 +97,7 @@
     }
     .amc-a4-sheet:last-child { page-break-after: auto; break-after: auto; }
     .amc-a4-sheet.layout-3 { grid-template-columns: 1fr !important; grid-template-rows: repeat(3, 1fr) !important; }
-    .amc-a4-sheet.layout-4 { grid-template-columns: repeat(2, 1fr) !important; grid-template-rows: repeat(2, 1fr) !important; }
+    .amc-a4-sheet.layout-4 { grid-template-columns: 1fr !important; grid-template-rows: repeat(4, 1fr) !important; }
     .amc-admit-card { page-break-inside: avoid; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
@@ -896,8 +894,8 @@
       <label class="flex items-center gap-1.5">
         <span class="text-[11px] font-semibold text-slate-300">Per A4:</span>
         <select id="admit-per-page" class="inp border rounded-lg px-2 py-1 text-xs">
-          <option value="3" selected>3 per A4 (Wide)</option>
-          <option value="4">4 per A4 (2&times;2 Grid)</option>
+          <option value="4" selected>4 per A4 (Horizontal)</option>
+          <option value="3">3 per A4 (Horizontal)</option>
         </select>
       </label>
       <label class="flex items-center gap-1.5">
@@ -1946,7 +1944,7 @@
   function renderAdmitCardsModal() {
     const exam = state.exams.find(e => e.id === activeAdmitExamId) || state.exams[0];
     if (!exam) { showToast('Select or create an exam first'); return; }
-    const perPage = Number((document.getElementById('admit-per-page') || {}).value) === 4 ? 4 : 3;
+    const perPage = Number((document.getElementById('admit-per-page') || {}).value) === 3 ? 3 : 4;
     const qrMode = ((document.getElementById('admit-qr-mode') || {}).value) || 'VCARD';
     const qrSide = ((document.getElementById('admit-qr-side') || {}).value) || 'RIGHT';
     const qrLeft = qrSide === 'LEFT';
@@ -1995,94 +1993,56 @@
           ? QRGen.toDataUrl('https://abrar496.github.io/AMC/?view=marks&studentId=' + encodeURIComponent(s.id))
           : qrCacheVcard;
         const qrCap = qrMode === 'MARKS' ? 'Scan for Marks' : 'Save Contact';
-        const qrSz = perPage === 4 ? 50 : 58;
-        const qrBlock = `<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;"><div class="amc-qr-box" style="width:${qrSz}px;height:${qrSz}px;border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;"><img src="${qrUrl}" alt="QR" style="width:100%;height:100%;display:block;image-rendering:pixelated;" /></div><span style="font-size:7.5px;font-weight:700;color:#475569;margin-top:2px;">${qrCap}</span></div>`;
+        const compact = perPage === 4;
+        const qrSz = compact ? 50 : 60;
+        const photoW = compact ? 58 : 72;
+        const photoH = compact ? 70 : 86;
+        const qrBlock = `<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;"><div class="amc-qr-box" style="width:${qrSz}px;height:${qrSz}px;border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;"><img src="${qrUrl}" alt="QR" style="width:100%;height:100%;display:block;image-rendering:pixelated;" /></div><span style="font-size:7px;font-weight:700;color:#475569;margin-top:1px;">${qrCap}</span></div>`;
 
-        if (perPage === 4) {
-          const hdr = `<div style="flex:1;min-width:0;text-align:${qrLeft ? 'right' : 'left'};">
-            <div style="display:flex;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'flex-start'};gap:5px;">
-              <span style="background:#0f172a;color:#fff;font-weight:900;font-size:8.5px;padding:1px 5px;border-radius:3px;">AMC</span>
-              <span style="font-weight:900;font-size:13px;color:#020617;white-space:nowrap;">Abrar Math Coaching</span>
-            </div>
-            <div style="font-size:8px;font-weight:600;color:#334155;margin-top:2px;line-height:1.25;">Md. Nurul Abrar &bull; Lecturer (Math), Ispahani Public School &amp; College</div>
-            <div style="font-size:7.5px;color:#64748b;line-height:1.25;">${subline}</div>
-            <span style="display:inline-block;margin-top:3px;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;border-radius:3px;padding:1px 6px;font-size:8px;font-weight:800;text-transform:uppercase;">Exam Admit Card</span>
-          </div>`;
-          return `<div class="amc-admit-card"><div class="amc-admit-inner">
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">${qrLeft ? qrBlock + hdr : hdr + qrBlock}</div>
-            <div style="display:flex;align-items:flex-start;gap:8px;">
-              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;flex-shrink:0;">${buildAdmitPhotoHtml(s, 54, 66)}</div>
-              <div style="flex:1;min-width:0;font-size:9.5px;line-height:1.35;">
-                <div style="font-weight:800;font-size:11.5px;color:#020617;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
-                <div><span style="color:#64748b;">ID:</span> <strong>${esc(s.id)}</strong></div>
-                <div><span style="color:#64748b;">Year:</span> <strong>${esc(s.classYear)}</strong></div>
-                <div><span style="color:#64748b;">Batch:</span> <strong>${esc(s.branch)} &bull; ${esc(s.slot)}</strong></div>
-              </div>
-            </div>
-            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:6px 8px;font-size:9px;line-height:1.35;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin-bottom:3px;">
-                <strong style="font-size:10px;color:#020617;">${esc(exam.title)}</strong>
-                <span style="background:#e0e7ff;color:#312e81;font-weight:800;font-size:8px;padding:1px 5px;border-radius:3px;white-space:nowrap;">${esc(qTypeLabel)}</span>
-              </div>
-              <div><span style="color:#64748b;font-weight:600;">Subject:</span> <strong>${esc(subjectText)}</strong></div>
-              <div><span style="color:#64748b;font-weight:600;">Topics:</span> ${esc(topicsText)}</div>
-              <div><span style="color:#64748b;font-weight:600;">Date:</span> <strong>${esc(dtText)}</strong></div>
-              <div style="display:flex;justify-content:space-between;background:#fff;border:1px solid #e2e8f0;border-radius:4px;padding:2px 6px;margin-top:4px;">
-                <span>${esc(marksLabel)}</span><strong>Total: ${totalMarks}</strong>
-              </div>
-            </div>
-            <div style="display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:5px;font-size:8px;">
-              <span style="color:#64748b;max-width:58%;">Bring this admit card &amp; calculator. Report 10 mins early.</span>
-              <div style="text-align:center;"><div style="width:82px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Md. Nurul Abrar</strong></div>
-            </div>
-          </div></div>`;
-        }
-
-        // 3-per-A4 Wide Layout
         const wideHdr = `<div style="flex:1;min-width:0;text-align:${qrLeft ? 'right' : 'left'};">
-          <div style="display:flex;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'space-between'};gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">
+          <div style="display:flex;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'space-between'};gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;">
             <div style="display:flex;align-items:center;gap:6px;">
-              <span style="background:#0f172a;color:#fff;font-weight:900;font-size:9.5px;padding:2px 6px;border-radius:4px;">AMC</span>
-              <span style="font-weight:900;font-size:15px;color:#020617;white-space:nowrap;">Abrar Math Coaching</span>
+              <span style="background:#0f172a;color:#fff;font-weight:900;font-size:${compact ? '8.5px' : '9.5px'};padding:1px 6px;border-radius:4px;">AMC</span>
+              <span style="font-weight:900;font-size:${compact ? '13.5px' : '15.5px'};color:#020617;white-space:nowrap;">Abrar Math Coaching</span>
             </div>
-            <span style="background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;border-radius:4px;padding:2px 8px;font-size:9px;font-weight:900;text-transform:uppercase;white-space:nowrap;">Exam Admit Card</span>
+            <span style="background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;border-radius:4px;padding:1px 7px;font-size:${compact ? '8px' : '9px'};font-weight:900;text-transform:uppercase;white-space:nowrap;">Exam Admit Card</span>
           </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'space-between'};gap:6px;margin-top:3px;">
-            <span style="font-size:9.5px;font-weight:600;color:#334155;">Md. Nurul Abrar &bull; Lecturer (Mathematics), Ispahani Public School &amp; College, Chittagong</span>
-            <span style="font-size:9px;font-weight:700;color:#475569;">${esc(dtText)}</span>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'space-between'};gap:6px;margin-top:2px;">
+            <span style="font-size:${compact ? '8.5px' : '9.5px'};font-weight:600;color:#334155;">Md. Nurul Abrar &bull; Lecturer (Mathematics), Ispahani Public School &amp; College, Chittagong</span>
+            <span style="font-size:${compact ? '8.5px' : '9.5px'};font-weight:700;color:#0f172a;">${esc(dtText)}</span>
           </div>
-          <div style="font-size:9px;color:#64748b;margin-top:1px;">${subline}</div>
+          <div style="font-size:${compact ? '8px' : '9px'};color:#64748b;margin-top:1px;">${subline}</div>
         </div>`;
 
-        return `<div class="amc-admit-card"><div class="amc-admit-inner">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">${qrLeft ? qrBlock + wideHdr : wideHdr + qrBlock}</div>
-          <div style="display:flex;align-items:stretch;gap:12px;flex:1;">
+        return `<div class="amc-admit-card" style="padding:${compact ? '6px 8px' : '8px 10px'};"><div class="amc-admit-inner" style="padding:${compact ? '6px 9px' : '9px 12px'};gap:${compact ? '5px' : '8px'};justify-content:space-between;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:${compact ? '4px' : '6px'};">${qrLeft ? qrBlock + wideHdr : wideHdr + qrBlock}</div>
+          <div style="display:flex;align-items:center;gap:10px;">
             <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
-              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;">${buildAdmitPhotoHtml(s, 70, 84)}</div>
-              <span style="font-size:8.5px;font-weight:700;color:#475569;margin-top:3px;">${esc(s.id)}</span>
+              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;">${buildAdmitPhotoHtml(s, photoW, photoH)}</div>
+              <span style="font-size:${compact ? '7.5px' : '8.5px'};font-weight:700;color:#475569;margin-top:2px;">${esc(s.id)}</span>
             </div>
-            <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
-              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:10.5px;">
-                <div><span style="font-size:8.5px;color:#64748b;display:block;">Student Name</span><strong style="font-size:12px;color:#020617;">${esc(s.name)}</strong></div>
-                <div><span style="font-size:8.5px;color:#64748b;display:block;">Class / Year</span><strong>${esc(s.classYear)}</strong></div>
-                <div><span style="font-size:8.5px;color:#64748b;display:block;">Branch &amp; Slot</span><strong>${esc(s.branch)} &bull; ${esc(s.slot)}</strong></div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:${compact ? '4px' : '6px'};">
+              <div style="display:grid;grid-template-columns:1.3fr 0.85fr 1.15fr;gap:8px;font-size:${compact ? '10px' : '11px'};">
+                <div><span style="font-size:8px;color:#64748b;display:block;">Student Name</span><strong style="font-size:${compact ? '11.5px' : '12.5px'};color:#020617;">${esc(s.name)}</strong></div>
+                <div><span style="font-size:8px;color:#64748b;display:block;">Class / Year</span><strong>${esc(s.classYear)}</strong></div>
+                <div><span style="font-size:8px;color:#64748b;display:block;">Branch &amp; Slot</span><strong>${esc(s.branch)} &bull; ${esc(s.slot)}</strong></div>
               </div>
-              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:6px 10px;font-size:10px;line-height:1.35;">
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:${compact ? '4px 8px' : '6px 10px'};font-size:${compact ? '9px' : '10px'};line-height:1.3;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                  <div><strong style="font-size:11px;color:#020617;">${esc(exam.title)}</strong> <span style="color:#94a3b8;">&bull;</span> <strong style="color:#0369a1;">${esc(subjectText)}</strong></div>
-                  <span style="background:#e0e7ff;color:#312e81;font-weight:800;font-size:9px;padding:1px 7px;border-radius:4px;white-space:nowrap;">Type: ${esc(qTypeLabel)}</span>
+                  <div><strong style="font-size:${compact ? '10px' : '11px'};color:#020617;">${esc(exam.title)}</strong> <span style="color:#94a3b8;">&bull;</span> <strong style="color:#0369a1;">${esc(subjectText)}</strong></div>
+                  <span style="background:#e0e7ff;color:#312e81;font-weight:800;font-size:${compact ? '8px' : '9px'};padding:1px 6px;border-radius:4px;white-space:nowrap;">Type: ${esc(qTypeLabel)}</span>
                 </div>
-                <div style="color:#334155;margin-top:2px;"><span style="color:#64748b;font-weight:600;">Topics / Syllabus:</span> ${esc(topicsText)}</div>
-                <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:4px;">
+                <div style="color:#334155;margin-top:2px;"><span style="color:#64748b;font-weight:600;">Topics:</span> ${esc(topicsText)}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:3px;margin-top:3px;">
                   <span style="font-weight:600;color:#334155;">${esc(marksLabel)}</span>
-                  <strong style="background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;color:#020617;">Full Marks: ${totalMarks}</strong>
+                  <strong style="background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:1px 7px;color:#020617;">Full Marks: ${totalMarks}</strong>
                 </div>
               </div>
             </div>
           </div>
-          <div style="display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:5px;font-size:9px;">
-            <span style="color:#64748b;">Instructions: Bring this admit card &amp; scientific calculator. Arrive 10 minutes before exam time.</span>
-            <div style="text-align:center;flex-shrink:0;margin-left:10px;"><div style="width:105px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Md. Nurul Abrar (Teacher)</strong></div>
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:${compact ? '3px' : '5px'};font-size:${compact ? '8px' : '9px'};">
+            <span style="color:#64748b;">Bring this admit card &amp; scientific calculator. Arrive 10 minutes before exam time.</span>
+            <div style="text-align:center;flex-shrink:0;margin-left:10px;"><div style="width:96px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Md. Nurul Abrar (Teacher)</strong></div>
           </div>
         </div></div>`;
       }).join('');
