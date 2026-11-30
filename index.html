@@ -27,10 +27,75 @@
   #print-sheet, #print-sheet * { color: #0F172A !important; }
   #print-sheet { background-color: #FFFFFF !important; }
 
+  /* A4 Exam Admit Card Styles */
+  .amc-a4-sheet {
+    background: #ffffff;
+    color: #0f172a;
+    width: 100%;
+    margin: 0 auto 20px auto;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    display: grid;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+  .amc-a4-sheet.layout-3 { grid-template-columns: 1fr; }
+  .amc-a4-sheet.layout-4 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 640px) { .amc-a4-sheet.layout-4 { grid-template-columns: 1fr; } }
+  .amc-admit-card {
+    border: 1.5px dashed #64748b;
+    border-radius: 7px;
+    padding: 8px 10px;
+    background: #ffffff;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .amc-admit-card::before {
+    content: '\2702';
+    position: absolute;
+    top: 1px;
+    right: 6px;
+    font-size: 10px;
+    color: #94a3b8;
+  }
+  .amc-admit-inner {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 8px 10px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .amc-qr-box svg { display: block; width: 100%; height: 100%; }
+
+  @page { size: A4 portrait; margin: 7mm; }
   @media print {
     .no-print { display: none !important; }
-    body { background: #fff !important; padding: 0 !important; }
+    body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+    #modal-print { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
+    #modal-print > div { max-width: none !important; max-height: none !important; overflow: visible !important; border: none !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; }
     #print-sheet { display: block !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 16px !important; }
+    #print-sheet.admit-mode { padding: 0 !important; }
+    .amc-a4-sheet {
+      width: 196mm !important;
+      height: 283mm !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: none !important;
+      border-radius: 0 !important;
+      gap: 4mm !important;
+      page-break-after: always;
+      break-after: page;
+    }
+    .amc-a4-sheet:last-child { page-break-after: auto; break-after: auto; }
+    .amc-a4-sheet.layout-3 { grid-template-columns: 1fr !important; grid-template-rows: repeat(3, 1fr) !important; }
+    .amc-a4-sheet.layout-4 { grid-template-columns: repeat(2, 1fr) !important; grid-template-rows: repeat(2, 1fr) !important; }
+    .amc-admit-card { page-break-inside: avoid; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
@@ -325,6 +390,7 @@
           <h3 class="text-sm font-bold text-white-adapt">Class Test &amp; Exam Marks Entry</h3>
           <div class="flex items-center gap-1.5">
             <select id="select-exam-marks" class="inp text-xs border rounded-xl px-2.5 py-1.5 max-w-[165px]"></select>
+            <button id="btn-admit-cards" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500 text-white text-xs font-bold whitespace-nowrap">Admit Cards (A4)</button>
             <button id="btn-save-batch-marks" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">Save All Marks</button>
           </div>
         </div>
@@ -820,6 +886,30 @@
         <button id="btn-do-print" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold">Print / Save PDF</button>
         <button data-close="modal-print" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-900 text-xs font-bold">Close</button>
       </div>
+    </div>
+    <div id="admit-controls-bar" class="no-print hidden flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60 text-xs">
+      <label class="flex items-center gap-1.5">
+        <span class="text-[11px] font-semibold text-slate-300">Per A4:</span>
+        <select id="admit-per-page" class="inp border rounded-lg px-2 py-1 text-xs">
+          <option value="3" selected>3 per A4 (Wide)</option>
+          <option value="4">4 per A4 (2&times;2 Grid)</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-1.5">
+        <span class="text-[11px] font-semibold text-slate-300">QR Code:</span>
+        <select id="admit-qr-mode" class="inp border rounded-lg px-2 py-1 text-xs">
+          <option value="VCARD" selected>Teacher Contact (vCard)</option>
+          <option value="MARKS">Student Marks Portal</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-1.5">
+        <span class="text-[11px] font-semibold text-slate-300">QR Side:</span>
+        <select id="admit-qr-side" class="inp border rounded-lg px-2 py-1 text-xs">
+          <option value="RIGHT" selected>Right</option>
+          <option value="LEFT">Left</option>
+        </select>
+      </label>
+      <span id="admit-page-summary" class="ml-auto text-[11px] font-bold text-cyan-300"></span>
     </div>
     <div id="print-sheet" class="bg-white text-slate-900 p-4 border border-slate-200 rounded-xl"></div>
   </div>
@@ -1690,12 +1780,303 @@
   }
 
   let activePdfGuardianPhone = '';
-  function openPrintModal(title, html, guardianPhone) {
+  function openPrintModal(title, html, guardianPhone, isAdmitMode) {
     activePdfTitle = title || 'AbrarCoachingDocument';
     activePdfGuardianPhone = normPhone(guardianPhone || '');
     document.getElementById('print-modal-title').textContent = title;
-    document.getElementById('print-sheet').innerHTML = html;
+    const sheetEl = document.getElementById('print-sheet');
+    sheetEl.classList.toggle('admit-mode', !!isAdmitMode);
+    sheetEl.innerHTML = html;
+    const bar = document.getElementById('admit-controls-bar');
+    if (bar) bar.classList.toggle('hidden', !isAdmitMode);
     document.getElementById('modal-print').classList.remove('hidden');
+  }
+
+  /* ---- Zero-dependency Offline ISO 18004 SVG QR Generator (Byte mode, ECC-L, V1-V10) ---- */
+  const QRGen = (() => {
+    const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+    let x = 1;
+    for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+    const gfMul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+    const VERS = [
+      null,
+      [1, 19, 7, 1, []], [2, 34, 10, 1, [6, 18]], [3, 55, 15, 1, [6, 22]],
+      [4, 80, 20, 1, [6, 26]], [5, 108, 26, 1, [6, 30]], [6, 136, 18, 2, [6, 34]],
+      [7, 156, 20, 2, [6, 22, 38]], [8, 194, 24, 2, [6, 24, 42]],
+      [9, 232, 30, 2, [6, 26, 46]], [10, 274, 18, 4, [6, 28, 50]]
+    ];
+    function rsPoly(deg) {
+      let p = [1];
+      for (let i = 0; i < deg; i++) {
+        const next = new Array(p.length + 1).fill(0);
+        for (let j = 0; j < p.length; j++) { next[j] ^= p[j]; next[j + 1] ^= gfMul(p[j], EXP[i]); }
+        p = next;
+      }
+      return p;
+    }
+    function rsEncode(data, ecLen) {
+      const gen = rsPoly(ecLen), out = new Uint8Array(data.length + ecLen);
+      out.set(data);
+      for (let i = 0; i < data.length; i++) {
+        const f = out[i];
+        if (f !== 0) for (let j = 0; j < gen.length; j++) out[i + j] ^= gfMul(gen[j], f);
+      }
+      return out.slice(data.length);
+    }
+    function makeMatrix(text) {
+      const bytes = Array.from(new TextEncoder().encode(text));
+      let ver = 1;
+      for (let v = 1; v < VERS.length; v++) {
+        const hdrBits = v < 10 ? 12 : 20;
+        if (bytes.length * 8 + hdrBits <= VERS[v][1] * 8) { ver = v; break; }
+        if (v === VERS.length - 1) ver = v;
+      }
+      const [, totalData, ecPerBlock, numBlocks, aligns] = VERS[ver];
+      const size = ver * 4 + 17;
+      const bits = [];
+      const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      pushBits(4, 4);
+      pushBits(bytes.length, ver < 10 ? 8 : 16);
+      bytes.forEach(b => pushBits(b, 8));
+      for (let i = 0; i < 4 && bits.length < totalData * 8; i++) bits.push(0);
+      while (bits.length % 8) bits.push(0);
+      const codewords = [];
+      for (let i = 0; i < bits.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j]; codewords.push(b); }
+      const pads = [0xec, 0x11]; let pi = 0;
+      while (codewords.length < totalData) codewords.push(pads[pi++ % 2]);
+      const baseLen = Math.floor(totalData / numBlocks), extra = totalData % numBlocks;
+      const dataBlocks = [], ecBlocks = []; let off = 0;
+      for (let b = 0; b < numBlocks; b++) {
+        const len = baseLen + (b >= numBlocks - extra ? 1 : 0);
+        const db = codewords.slice(off, off + len); off += len;
+        dataBlocks.push(db); ecBlocks.push(Array.from(rsEncode(db, ecPerBlock)));
+      }
+      const finalBytes = [], maxD = baseLen + (extra ? 1 : 0);
+      for (let i = 0; i < maxD; i++) for (let b = 0; b < numBlocks; b++) if (i < dataBlocks[b].length) finalBytes.push(dataBlocks[b][i]);
+      for (let i = 0; i < ecPerBlock; i++) for (let b = 0; b < numBlocks; b++) finalBytes.push(ecBlocks[b][i]);
+      const m = Array.from({ length: size }, () => new Uint8Array(size));
+      const setFn = (r, c, dark) => { if (r >= 0 && r < size && c >= 0 && c < size) m[r][c] = dark ? 6 : 5; };
+      const finder = (r0, c0) => {
+        for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+          const dark = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+          setFn(r0 + dr, c0 + dc, dark);
+        }
+      };
+      finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+      for (let i = 8; i < size - 8; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+      setFn(size - 8, 8, true);
+      for (const r of aligns) for (const c of aligns) {
+        if (m[r][c]) continue;
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setFn(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0));
+      }
+      for (let i = 0; i < 9; i++) { if (!m[8][i]) m[8][i] = 5; if (!m[i][8]) m[i][8] = 5; }
+      for (let i = 0; i < 8; i++) { if (!m[8][size - 1 - i]) m[8][size - 1 - i] = 5; if (!m[size - 1 - i][8]) m[size - 1 - i][8] = 5; }
+      if (ver >= 7) {
+        let vBits = ver << 12;
+        for (let i = 17; i >= 12; i--) if ((vBits >> i) & 1) vBits ^= 0x1f25 << (i - 12);
+        const vInfo = (ver << 12) | vBits;
+        for (let i = 0; i < 18; i++) {
+          const dark = ((vInfo >> i) & 1) === 1, a = Math.floor(i / 3), b = size - 11 + (i % 3);
+          setFn(a, b, dark); setFn(b, a, dark);
+        }
+      }
+      const allBits = [];
+      finalBytes.forEach(b => { for (let i = 7; i >= 0; i--) allBits.push((b >> i) & 1); });
+      let bi = 0, up = true;
+      for (let col = size - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < size; step++) {
+          const row = up ? size - 1 - step : step;
+          for (let dc = 0; dc < 2; dc++) {
+            const c = col - dc;
+            if (m[row][c] === 0) {
+              let bit = bi < allBits.length ? allBits[bi++] : 0;
+              if ((row + c) % 2 === 0) bit ^= 1;
+              m[row][c] = bit ? 2 : 1;
+            }
+          }
+        }
+        up = !up;
+      }
+      const fmt = 0x77c4;
+      const fBit = i => ((fmt >> i) & 1) === 1;
+      for (let i = 0; i <= 5; i++) setFn(8, i, fBit(14 - i));
+      setFn(8, 7, fBit(8)); setFn(8, 8, fBit(7)); setFn(7, 8, fBit(6));
+      for (let i = 9; i < 15; i++) setFn(14 - i, 8, fBit(14 - i));
+      for (let i = 0; i < 8; i++) setFn(size - 1 - i, 8, fBit(14 - i));
+      for (let i = 8; i < 15; i++) setFn(8, size - 15 + i, fBit(14 - i));
+      return { size, m };
+    }
+    return {
+      toSvg(text) {
+        const { size, m } = makeMatrix(text);
+        const q = 2, total = size + q * 2;
+        let paths = '';
+        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if ((m[r][c] & 3) === 2) paths += `M${c + q},${r + q}h1v1h-1z`;
+        return `<svg viewBox="0 0 ${total} ${total}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${paths}" fill="#0f172a"/></svg>`;
+      }
+    };
+  })();
+
+  let activeAdmitExamId = '';
+
+  function buildAdmitPhotoHtml(s, w, h) {
+    if (s.photo) {
+      return `<img src="${esc(s.photo)}" alt="${esc(s.name)}" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:4px;display:block;" />`;
+    }
+    const initials = String(s.name || 'S').trim().split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase() || 'ST';
+    return `<svg viewBox="0 0 80 96" style="width:${w}px;height:${h}px;display:block;border-radius:4px;" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="96" rx="4" fill="#f1f5f9"/><circle cx="40" cy="34" r="16" fill="#0284c7" fill-opacity="0.18"/><path d="M16 86 C16 64 64 64 64 86" fill="#0284c7" fill-opacity="0.22"/><text x="40" y="40" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="800" fill="#0369a1">${esc(initials)}</text><text x="40" y="91" text-anchor="middle" font-family="sans-serif" font-size="8" font-weight="700" fill="#64748b">PHOTO</text></svg>`;
+  }
+
+  function renderAdmitCardsModal() {
+    const exam = state.exams.find(e => e.id === activeAdmitExamId) || state.exams[0];
+    if (!exam) { showToast('Select or create an exam first'); return; }
+    const perPage = Number((document.getElementById('admit-per-page') || {}).value) === 4 ? 4 : 3;
+    const qrMode = ((document.getElementById('admit-qr-mode') || {}).value) || 'VCARD';
+    const qrSide = ((document.getElementById('admit-qr-side') || {}).value) || 'RIGHT';
+    const qrLeft = qrSide === 'LEFT';
+
+    const matched = filteredStudents().filter(s => examsForStudent(s).some(e => e.id === exam.id));
+    const list = matched.length ? matched : filteredStudents();
+    if (!list.length) { showToast('No students found for this exam'); return; }
+
+    const cq = Number(exam.cqMax) || 0, mcq = Number(exam.mcqMax) || 0, prac = Number(exam.pracMax) || 0;
+    const totalMarks = cq + mcq + prac;
+    const typeParts = [], markParts = [];
+    if (cq > 0) { typeParts.push('CQ'); markParts.push('CQ: ' + cq); }
+    if (mcq > 0) { typeParts.push('MCQ'); markParts.push('MCQ: ' + mcq); }
+    if (prac > 0) { typeParts.push('Practical'); markParts.push('Prac: ' + prac); }
+    const qTypeLabel = typeParts.length ? typeParts.join(' + ') : (exam.type || 'Written');
+    const marksLabel = markParts.length ? markParts.join('  |  ') : ('Marks: ' + totalMarks);
+    const dtText = exam.dateTime ? String(exam.dateTime).replace('T', ' ') : 'TBA';
+    const subjectText = exam.subject || 'Higher Mathematics';
+    const topicsText = exam.syllabus || 'As discussed in class';
+
+    const vcardText = [
+      'BEGIN:VCARD', 'VERSION:3.0',
+      'N:Abrar;Md. Nurul;;;',
+      'FN:Md. Nurul Abrar (Abrar Math Coaching)',
+      'ORG:Abrar Math Coaching',
+      'TITLE:Lecturer (Mathematics), Ispahani Public School & College',
+      'TEL;TYPE=CELL:+8801616397272',
+      'URL:https://abrar496.github.io/AMC/',
+      'END:VCARD'
+    ].join('\n');
+
+    const pages = [];
+    for (let i = 0; i < list.length; i += perPage) pages.push(list.slice(i, i + perPage));
+    const sumEl = document.getElementById('admit-page-summary');
+    if (sumEl) sumEl.textContent = list.length + ' student(s) • ' + pages.length + ' A4 page(s)';
+
+    const qrCacheVcard = qrMode === 'VCARD' ? QRGen.toSvg(vcardText) : '';
+
+    const htmlPages = pages.map((pageStudents, pIdx) => {
+      const cards = pageStudents.map(s => {
+        const isHT = s.branch === 'Home Tuition';
+        const subline = isHT
+          ? 'Home Tuition Service &bull; Mobile: 01616397272'
+          : 'GEC (Jahanara Mansion) &bull; Chawkbazar (KB Plaza) &bull; Mobile: 01616397272';
+        const qrSvg = qrMode === 'MARKS'
+          ? QRGen.toSvg('https://abrar496.github.io/AMC/?view=marks&studentId=' + encodeURIComponent(s.id))
+          : qrCacheVcard;
+        const qrCap = qrMode === 'MARKS' ? 'Scan for Marks' : 'Save Contact';
+        const qrSz = perPage === 4 ? 50 : 58;
+        const qrBlock = `<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;"><div class="amc-qr-box" style="width:${qrSz}px;height:${qrSz}px;border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;">${qrSvg}</div><span style="font-size:7.5px;font-weight:700;color:#475569;margin-top:2px;">${qrCap}</span></div>`;
+
+        if (perPage === 4) {
+          const hdr = `<div style="flex:1;min-width:0;text-align:${qrLeft ? 'right' : 'left'};">
+            <div style="display:flex;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'flex-start'};gap:5px;">
+              <span style="background:#0f172a;color:#fff;font-weight:900;font-size:8.5px;padding:1px 5px;border-radius:3px;">AMC</span>
+              <span style="font-weight:900;font-size:13px;color:#020617;white-space:nowrap;">Abrar Math Coaching</span>
+            </div>
+            <div style="font-size:8px;font-weight:600;color:#334155;margin-top:2px;line-height:1.25;">Md. Nurul Abrar &bull; Lecturer (Math), Ispahani Public School &amp; College</div>
+            <div style="font-size:7.5px;color:#64748b;line-height:1.25;">${subline}</div>
+            <span style="display:inline-block;margin-top:3px;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;border-radius:3px;padding:1px 6px;font-size:8px;font-weight:800;text-transform:uppercase;">Exam Admit Card</span>
+          </div>`;
+          return `<div class="amc-admit-card"><div class="amc-admit-inner">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">${qrLeft ? qrBlock + hdr : hdr + qrBlock}</div>
+            <div style="display:flex;align-items:flex-start;gap:8px;">
+              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;flex-shrink:0;">${buildAdmitPhotoHtml(s, 54, 66)}</div>
+              <div style="flex:1;min-width:0;font-size:9.5px;line-height:1.35;">
+                <div style="font-weight:800;font-size:11.5px;color:#020617;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(s.name)}</div>
+                <div><span style="color:#64748b;">ID:</span> <strong>${esc(s.id)}</strong></div>
+                <div><span style="color:#64748b;">Year:</span> <strong>${esc(s.classYear)}</strong></div>
+                <div><span style="color:#64748b;">Batch:</span> <strong>${esc(s.branch)} &bull; ${esc(s.slot)}</strong></div>
+              </div>
+            </div>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:6px 8px;font-size:9px;line-height:1.35;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin-bottom:3px;">
+                <strong style="font-size:10px;color:#020617;">${esc(exam.title)}</strong>
+                <span style="background:#e0e7ff;color:#312e81;font-weight:800;font-size:8px;padding:1px 5px;border-radius:3px;white-space:nowrap;">${esc(qTypeLabel)}</span>
+              </div>
+              <div><span style="color:#64748b;font-weight:600;">Subject:</span> <strong>${esc(subjectText)}</strong></div>
+              <div><span style="color:#64748b;font-weight:600;">Topics:</span> ${esc(topicsText)}</div>
+              <div><span style="color:#64748b;font-weight:600;">Date:</span> <strong>${esc(dtText)}</strong></div>
+              <div style="display:flex;justify-content:space-between;background:#fff;border:1px solid #e2e8f0;border-radius:4px;padding:2px 6px;margin-top:4px;">
+                <span>${esc(marksLabel)}</span><strong>Total: ${totalMarks}</strong>
+              </div>
+            </div>
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:5px;font-size:8px;">
+              <span style="color:#64748b;max-width:58%;">Bring this admit card &amp; calculator. Report 10 mins early.</span>
+              <div style="text-align:center;"><div style="width:82px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Md. Nurul Abrar</strong></div>
+            </div>
+          </div></div>`;
+        }
+
+        // 3-per-A4 Wide Layout
+        const wideHdr = `<div style="flex:1;min-width:0;text-align:${qrLeft ? 'right' : 'left'};">
+          <div style="display:flex;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'space-between'};gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span style="background:#0f172a;color:#fff;font-weight:900;font-size:9.5px;padding:2px 6px;border-radius:4px;">AMC</span>
+              <span style="font-weight:900;font-size:15px;color:#020617;white-space:nowrap;">Abrar Math Coaching</span>
+            </div>
+            <span style="background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;border-radius:4px;padding:2px 8px;font-size:9px;font-weight:900;text-transform:uppercase;white-space:nowrap;">Exam Admit Card</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'space-between'};gap:6px;margin-top:3px;">
+            <span style="font-size:9.5px;font-weight:600;color:#334155;">Md. Nurul Abrar &bull; Lecturer (Mathematics), Ispahani Public School &amp; College, Chittagong</span>
+            <span style="font-size:9px;font-weight:700;color:#475569;">${esc(dtText)}</span>
+          </div>
+          <div style="font-size:9px;color:#64748b;margin-top:1px;">${subline}</div>
+        </div>`;
+
+        return `<div class="amc-admit-card"><div class="amc-admit-inner">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #e2e8f0;padding-bottom:6px;">${qrLeft ? qrBlock + wideHdr : wideHdr + qrBlock}</div>
+          <div style="display:flex;align-items:stretch;gap:12px;flex:1;">
+            <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;">
+              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;">${buildAdmitPhotoHtml(s, 70, 84)}</div>
+              <span style="font-size:8.5px;font-weight:700;color:#475569;margin-top:3px;">${esc(s.id)}</span>
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;">
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:10.5px;">
+                <div><span style="font-size:8.5px;color:#64748b;display:block;">Student Name</span><strong style="font-size:12px;color:#020617;">${esc(s.name)}</strong></div>
+                <div><span style="font-size:8.5px;color:#64748b;display:block;">Class / Year</span><strong>${esc(s.classYear)}</strong></div>
+                <div><span style="font-size:8.5px;color:#64748b;display:block;">Branch &amp; Slot</span><strong>${esc(s.branch)} &bull; ${esc(s.slot)}</strong></div>
+              </div>
+              <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:6px 10px;font-size:10px;line-height:1.35;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                  <div><strong style="font-size:11px;color:#020617;">${esc(exam.title)}</strong> <span style="color:#94a3b8;">&bull;</span> <strong style="color:#0369a1;">${esc(subjectText)}</strong></div>
+                  <span style="background:#e0e7ff;color:#312e81;font-weight:800;font-size:9px;padding:1px 7px;border-radius:4px;white-space:nowrap;">Type: ${esc(qTypeLabel)}</span>
+                </div>
+                <div style="color:#334155;margin-top:2px;"><span style="color:#64748b;font-weight:600;">Topics / Syllabus:</span> ${esc(topicsText)}</div>
+                <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:4px;margin-top:4px;">
+                  <span style="font-weight:600;color:#334155;">${esc(marksLabel)}</span>
+                  <strong style="background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;color:#020617;">Full Marks: ${totalMarks}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:5px;font-size:9px;">
+            <span style="color:#64748b;">Instructions: Bring this admit card &amp; scientific calculator. Arrive 10 minutes before exam time.</span>
+            <div style="text-align:center;flex-shrink:0;margin-left:10px;"><div style="width:105px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Md. Nurul Abrar (Teacher)</strong></div>
+          </div>
+        </div></div>`;
+      }).join('');
+
+      return `<div class="no-print" style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 6px 0;">A4 Sheet ${pIdx + 1} of ${pages.length} (${perPage}/page — dashed cut-lines)</div><div class="amc-a4-sheet layout-${perPage}">${cards}</div>`;
+    }).join('');
+
+    openPrintModal('Admit Cards — ' + exam.title, htmlPages, '', true);
   }
 
   function pdfHeaderHtml(docSubtitle, rightHtml, isHomeTuition) {
@@ -2742,6 +3123,28 @@
     if (typeof CoachingBridge !== 'undefined') CoachingBridge.printCurrentPage(activePdfTitle);
     else window.print();
   });
+
+  const admitBtn = document.getElementById('btn-admit-cards');
+  if (admitBtn) admitBtn.addEventListener('click', () => {
+    const sel = document.getElementById('select-exam-marks');
+    activeAdmitExamId = (sel && sel.value) || (state.exams[0] && state.exams[0].id) || '';
+    renderAdmitCardsModal();
+  });
+  ['admit-per-page', 'admit-qr-mode', 'admit-qr-side'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => { if (activeAdmitExamId) renderAdmitCardsModal(); });
+  });
+
+  // Support scanning Student Marks QR (?view=marks&studentId=AMC-...)
+  try {
+    const qp = new URLSearchParams(window.location.search);
+    const qrSid = qp.get('studentId');
+    if (qrSid) {
+      const sidInp = document.getElementById('stu-login-id');
+      if (sidInp) sidInp.value = qrSid;
+      showToast('Enter Guardian WhatsApp to view marks for ' + qrSid);
+    }
+  } catch (_) {}
 
   if (typeof CoachingBridge !== 'undefined') document.getElementById('install-app-banner').classList.add('hidden');
   document.getElementById('btn-dismiss-install').addEventListener('click', () => document.getElementById('install-app-banner').classList.add('hidden'));
