@@ -71,13 +71,18 @@
     justify-content: space-between;
     gap: 6px;
   }
-  .amc-qr-box svg { display: block; width: 100%; height: 100%; }
+  .amc-qr-box img, .amc-qr-box svg { display: block; width: 100%; height: 100%; }
+  .amc-pdf-stage { width: 740px !important; background: #ffffff !important; color: #0f172a !important; padding: 0 !important; margin: 0 !important; }
+  .amc-pdf-stage .amc-sheet-label { display: none !important; }
+  .amc-pdf-stage .amc-a4-sheet { width: 740px !important; height: 1046px !important; min-height: 1046px !important; max-height: 1046px !important; margin: 0 !important; padding: 8px !important; border: none !important; border-radius: 0 !important; gap: 10px !important; overflow: hidden !important; box-sizing: border-box !important; }
+  .amc-pdf-stage .amc-a4-sheet.layout-3 { grid-template-columns: 1fr !important; grid-template-rows: repeat(3, 1fr) !important; }
+  .amc-pdf-stage .amc-a4-sheet.layout-4 { grid-template-columns: repeat(2, 1fr) !important; grid-template-rows: repeat(2, 1fr) !important; }
 
   @page { size: A4 portrait; margin: 7mm; }
   @media print {
     .no-print { display: none !important; }
     body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
-    #modal-print { position: static !important; background: #fff !important; padding: 0 !important; display: block !important; }
+    #modal-print { position: static !important; inset: auto !important; background: #fff !important; padding: 0 !important; margin: 0 !important; display: block !important; }
     #modal-print > div { max-width: none !important; max-height: none !important; overflow: visible !important; border: none !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; }
     #print-sheet { display: block !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 16px !important; }
     #print-sheet.admit-mode { padding: 0 !important; }
@@ -1909,12 +1914,21 @@
       return { size, m };
     }
     return {
-      toSvg(text) {
+      toDataUrl(text) {
         const { size, m } = makeMatrix(text);
-        const q = 2, total = size + q * 2;
-        let paths = '';
-        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if ((m[r][c] & 3) === 2) paths += `M${c + q},${r + q}h1v1h-1z`;
-        return `<svg viewBox="0 0 ${total} ${total}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${paths}" fill="#0f172a"/></svg>`;
+        const q = 2, total = size + q * 2, scale = 6;
+        const cv = document.createElement('canvas');
+        cv.width = total * scale; cv.height = total * scale;
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if ((m[r][c] & 3) === 2) ctx.fillRect((c + q) * scale, (r + q) * scale, scale, scale);
+          }
+        }
+        return cv.toDataURL('image/png');
       }
     };
   })();
@@ -1926,7 +1940,7 @@
       return `<img src="${esc(s.photo)}" alt="${esc(s.name)}" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:4px;display:block;" />`;
     }
     const initials = String(s.name || 'S').trim().split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase() || 'ST';
-    return `<svg viewBox="0 0 80 96" style="width:${w}px;height:${h}px;display:block;border-radius:4px;" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="96" rx="4" fill="#f1f5f9"/><circle cx="40" cy="34" r="16" fill="#0284c7" fill-opacity="0.18"/><path d="M16 86 C16 64 64 64 64 86" fill="#0284c7" fill-opacity="0.22"/><text x="40" y="40" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="800" fill="#0369a1">${esc(initials)}</text><text x="40" y="91" text-anchor="middle" font-family="sans-serif" font-size="8" font-weight="700" fill="#64748b">PHOTO</text></svg>`;
+    return `<div style="width:${w}px;height:${h}px;border-radius:4px;background:#f1f5f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><div style="width:32px;height:32px;border-radius:999px;background:#bae6fd;color:#0369a1;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;">${esc(initials)}</div><span style="font-size:7.5px;font-weight:700;color:#64748b;letter-spacing:0.5px;">PHOTO</span></div>`;
   }
 
   function renderAdmitCardsModal() {
@@ -1969,7 +1983,7 @@
     const sumEl = document.getElementById('admit-page-summary');
     if (sumEl) sumEl.textContent = list.length + ' student(s) • ' + pages.length + ' A4 page(s)';
 
-    const qrCacheVcard = qrMode === 'VCARD' ? QRGen.toSvg(vcardText) : '';
+    const qrCacheVcard = qrMode === 'VCARD' ? QRGen.toDataUrl(vcardText) : '';
 
     const htmlPages = pages.map((pageStudents, pIdx) => {
       const cards = pageStudents.map(s => {
@@ -1977,12 +1991,12 @@
         const subline = isHT
           ? 'Home Tuition Service &bull; Mobile: 01616397272'
           : 'GEC (Jahanara Mansion) &bull; Chawkbazar (KB Plaza) &bull; Mobile: 01616397272';
-        const qrSvg = qrMode === 'MARKS'
-          ? QRGen.toSvg('https://abrar496.github.io/AMC/?view=marks&studentId=' + encodeURIComponent(s.id))
+        const qrUrl = qrMode === 'MARKS'
+          ? QRGen.toDataUrl('https://abrar496.github.io/AMC/?view=marks&studentId=' + encodeURIComponent(s.id))
           : qrCacheVcard;
         const qrCap = qrMode === 'MARKS' ? 'Scan for Marks' : 'Save Contact';
         const qrSz = perPage === 4 ? 50 : 58;
-        const qrBlock = `<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;"><div class="amc-qr-box" style="width:${qrSz}px;height:${qrSz}px;border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;">${qrSvg}</div><span style="font-size:7.5px;font-weight:700;color:#475569;margin-top:2px;">${qrCap}</span></div>`;
+        const qrBlock = `<div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;"><div class="amc-qr-box" style="width:${qrSz}px;height:${qrSz}px;border:1px solid #cbd5e1;border-radius:4px;padding:2px;background:#fff;"><img src="${qrUrl}" alt="QR" style="width:100%;height:100%;display:block;image-rendering:pixelated;" /></div><span style="font-size:7.5px;font-weight:700;color:#475569;margin-top:2px;">${qrCap}</span></div>`;
 
         if (perPage === 4) {
           const hdr = `<div style="flex:1;min-width:0;text-align:${qrLeft ? 'right' : 'left'};">
@@ -2073,7 +2087,7 @@
         </div></div>`;
       }).join('');
 
-      return `<div class="no-print" style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 6px 0;">A4 Sheet ${pIdx + 1} of ${pages.length} (${perPage}/page — dashed cut-lines)</div><div class="amc-a4-sheet layout-${perPage}">${cards}</div>`;
+      return `<div class="no-print amc-sheet-label" style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 6px 0;">A4 Sheet ${pIdx + 1} of ${pages.length} (${perPage}/page — dashed cut-lines)</div><div class="amc-a4-sheet layout-${perPage}">${cards}</div>`;
     }).join('');
 
     openPrintModal('Admit Cards — ' + exam.title, htmlPages, '', true);
@@ -3106,16 +3120,36 @@
     if (typeof html2pdf === 'undefined') { showToast('PDF generator loading...'); return; }
     try {
       showToast('Generating PDF...');
-      const worker = html2pdf().set({ margin: 8, filename: safeName + '.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el);
-      if (typeof CoachingBridge !== 'undefined' && CoachingBridge.sharePdfBase64) {
-        const dataUri = await worker.outputPdf('datauristring');
-        CoachingBridge.sharePdfBase64(dataUri, safeName, activePdfGuardianPhone);
-        return;
+      const isAdmit = el.classList.contains('admit-mode');
+      let targetEl = el;
+      let stageWrap = null;
+      if (isAdmit) {
+        stageWrap = document.createElement('div');
+        stageWrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:740px;background:#fff;z-index:-1;';
+        const clone = el.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.className = 'amc-pdf-stage';
+        stageWrap.appendChild(clone);
+        document.body.appendChild(stageWrap);
+        targetEl = clone;
       }
-      const blob = await worker.outputPdf('blob');
-      const file = new File([blob], safeName + '.pdf', { type: 'application/pdf' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: activePdfTitle }); }
-      else { await worker.save(); showToast('Downloaded ' + safeName + '.pdf'); if (activePdfGuardianPhone) window.open(waUrl(activePdfGuardianPhone, 'Assalamu Alaikum, please find attached ' + activePdfTitle + ' from Abrar Math Coaching.'), '_blank', 'noopener,noreferrer'); }
+      try {
+        const opts = isAdmit
+          ? { margin: 5, filename: safeName + '.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0, windowWidth: 794 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], after: '.amc-a4-sheet' } }
+          : { margin: 8, filename: safeName + '.pdf', image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+        const worker = html2pdf().set(opts).from(targetEl);
+        if (typeof CoachingBridge !== 'undefined' && CoachingBridge.sharePdfBase64) {
+          const dataUri = await worker.outputPdf('datauristring');
+          CoachingBridge.sharePdfBase64(dataUri, safeName, activePdfGuardianPhone);
+          return;
+        }
+        const blob = await worker.outputPdf('blob');
+        const file = new File([blob], safeName + '.pdf', { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: activePdfTitle }); }
+        else { await worker.save(); showToast('Downloaded ' + safeName + '.pdf'); if (activePdfGuardianPhone) window.open(waUrl(activePdfGuardianPhone, 'Assalamu Alaikum, please find attached ' + activePdfTitle + ' from Abrar Math Coaching.'), '_blank', 'noopener,noreferrer'); }
+      } finally {
+        if (stageWrap && stageWrap.parentNode) stageWrap.parentNode.removeChild(stageWrap);
+      }
     } catch (e) { showToast('PDF share cancelled'); }
   });
 
