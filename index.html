@@ -317,8 +317,9 @@
   <section id="tab-fees" class="t-panel hidden space-y-3">
     <div class="surface border rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
       <p class="text-xs font-bold text-white-adapt">Fee Collection &amp; Manual Charges</p>
-      <div class="flex items-center gap-2">
-        <button id="btn-open-batch-charge" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold">+ Batch Charge</button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-start-new-month" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold whitespace-nowrap">Start New Month</button>
+        <button id="btn-open-batch-charge" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">+ Batch Charge</button>
         <select id="fee-filter-status" class="inp text-xs border rounded-xl px-3 py-1.5">
         <option value="ALL">All</option>
         <option value="DUE">Due Only</option>
@@ -879,6 +880,21 @@
   </div>
 </div>
 
+<!-- START NEW MONTH ROLLOVER MODAL -->
+<div id="modal-rollover" class="no-print hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+  <div class="surface border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-700/40 pb-2.5">
+      <h3 class="text-base font-extrabold text-white-adapt">Start New Billing Month</h3>
+      <button data-close="modal-rollover" type="button" class="px-2.5 py-1 rounded-lg bg-slate-700 text-slate-200 text-xs font-bold">&times;</button>
+    </div>
+    <div id="rollover-summary" class="text-xs space-y-2 text-slate-300"></div>
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button data-close="modal-rollover" type="button" class="px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 text-xs font-bold">Cancel</button>
+      <button id="btn-confirm-rollover" type="button" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow">Confirm &amp; Bill New Month</button>
+    </div>
+  </div>
+</div>
+
 <!-- PRINTABLE / PDF PREVIEW MODAL -->
 <div id="modal-print" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
   <div class="surface border rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-5 space-y-4">
@@ -1244,6 +1260,7 @@
     const full = !!(opts && opts.replaceAll);
     if (data.config) {
       ['classes', 'slots', 'homeTuitions'].forEach(k => { if (Array.isArray(data.config[k]) && data.config[k].length) state.config[k] = data.config[k]; });
+      if (data.config.lastRolloverMonth) state.config.lastRolloverMonth = data.config.lastRolloverMonth;
     }
     if (Array.isArray(data.pendingAdmissions)) state.pendingAdmissions = data.pendingAdmissions;
     if (Array.isArray(data.students) && (data.students.length || full)) {
@@ -1559,7 +1576,23 @@
     }).join('');
   }
 
+  function updateRolloverButton() {
+    const btn = document.getElementById('btn-start-new-month');
+    if (!btn) return;
+    const now = new Date();
+    const curYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const done = state.config && state.config.lastRolloverMonth === curYm;
+    if (done) {
+      btn.textContent = curYm + ' Billed \u2713';
+      btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold whitespace-nowrap';
+    } else {
+      btn.textContent = 'Start New Month (' + curYm + ')';
+      btn.className = 'px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold whitespace-nowrap';
+    }
+  }
+
   function renderFeesTab(list) {
+    updateRolloverButton();
     const filter = document.getElementById('fee-filter-status').value;
     const rows = list.filter(s => {
       const l = calcLedger(s);
@@ -3116,6 +3149,59 @@
   document.getElementById('btn-do-print').addEventListener('click', () => {
     if (typeof CoachingBridge !== 'undefined') CoachingBridge.printCurrentPage(activePdfTitle);
     else window.print();
+  });
+
+  const startMonthBtn = document.getElementById('btn-start-new-month');
+  if (startMonthBtn) startMonthBtn.addEventListener('click', () => {
+    const now = new Date();
+    const curYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const already = state.config && state.config.lastRolloverMonth === curYm;
+    const cycleSet = { cycle_8: true, cycle_10: true, cycle_12: true };
+    const monthlyStudents = state.students.filter(s => !cycleSet[s.billingType]);
+    const cycleStudents = state.students.filter(s => !!cycleSet[s.billingType]);
+    const sumEl = document.getElementById('rollover-summary');
+    const confirmBtn = document.getElementById('btn-confirm-rollover');
+    if (already) {
+      sumEl.innerHTML = `<p class="text-emerald-400 font-bold">Month ${esc(curYm)} has already been billed.</p><p class="muted">You cannot run rollover twice for the same month so students are never double-charged.</p>`;
+      confirmBtn.classList.add('hidden');
+    } else {
+      sumEl.innerHTML = `
+        <p>Start billing for <strong class="text-amber-300">${esc(curYm)}</strong>?</p>
+        <ul class="list-disc pl-4 space-y-1">
+          <li><strong>${monthlyStudents.length}</strong> monthly student(s) will carry remaining Due into <strong>Prev Due</strong> (any Advance credit carries into <strong>Paid</strong>), reset Fine &amp; old Manual Charges, and add the new month&apos;s Tuition Fee.</li>
+          <li><strong>${cycleStudents.length}</strong> By-Day / Cycle student(s) will remain <strong>untouched</strong>.</li>
+        </ul>`;
+      confirmBtn.classList.remove('hidden');
+    }
+    document.getElementById('modal-rollover').classList.remove('hidden');
+  });
+
+  const confirmRolloverBtn = document.getElementById('btn-confirm-rollover');
+  if (confirmRolloverBtn) confirmRolloverBtn.addEventListener('click', () => {
+    const now = new Date();
+    const curYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    if (state.config && state.config.lastRolloverMonth === curYm) {
+      showToast('Already billed for ' + curYm);
+      document.getElementById('modal-rollover').classList.add('hidden');
+      return;
+    }
+    const cycleSet = { cycle_8: true, cycle_10: true, cycle_12: true };
+    let rolled = 0;
+    state.students.forEach(s => {
+      if (cycleSet[s.billingType]) return;
+      const l = calcLedger(s);
+      s.previousDue = l.due;
+      s.paidCurrent = l.credit;
+      s.manualAbsentFine = 0;
+      s.manualCharges = [];
+      rolled++;
+    });
+    state.config.lastRolloverMonth = curYm;
+    saveState();
+    pushToSheet({ action: 'rolloverMonth', month: curYm });
+    document.getElementById('modal-rollover').classList.add('hidden');
+    renderAll();
+    showToast('Started ' + curYm + ' for ' + rolled + ' monthly student(s)');
   });
 
   const admitBtn = document.getElementById('btn-admit-cards');
