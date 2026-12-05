@@ -392,9 +392,10 @@
       <div class="surface border rounded-2xl p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-bold text-white-adapt">Class Test &amp; Exam Marks Entry</h3>
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
             <select id="select-exam-marks" class="inp text-xs border rounded-xl px-2.5 py-1.5 max-w-[165px]"></select>
-            <button id="btn-admit-cards" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500 text-white text-xs font-bold whitespace-nowrap">Admit Cards (A4)</button>
+            <button id="btn-result-pdf" type="button" style="background:#059669;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">Result PDF</button>
+            <button id="btn-admit-cards" type="button" style="background:#4f46e5;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">Admit Cards (A4)</button>
             <button id="btn-save-batch-marks" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">Save All Marks</button>
           </div>
         </div>
@@ -418,8 +419,11 @@
 
     <div class="surface border rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-sm font-bold text-white-adapt">Posted Exams &mdash; Edit / Delete</h3>
-        <span id="exam-manage-count" class="text-[11px] muted"></span>
+        <h3 class="text-sm font-bold text-white-adapt">Recent Active Exams &mdash; Edit / Remove</h3>
+        <div class="flex items-center gap-2">
+          <span id="exam-manage-count" class="text-[11px] muted"></span>
+          <button id="btn-toggle-all-exams" type="button" class="hidden px-2 py-1 rounded-lg surface-2 border text-[11px] font-semibold text-cyan-400">Show All</button>
+        </div>
       </div>
       <div id="exam-manage-list" class="space-y-2"></div>
     </div>
@@ -1244,7 +1248,7 @@
   // not on every screen refresh).
   function syncAlarmsFor(students) {
     if (typeof CoachingBridge === 'undefined') return;
-    const exams = state.exams.filter(e => students.some(st => examsForStudent(st).indexOf(e) !== -1))
+    const exams = state.exams.filter(e => !isExamArchived(e) && students.some(st => examsForStudent(st).indexOf(e) !== -1))
       .map(e => ({ id: e.id, title: e.title, dateTime: e.dateTime, alarmTime: e.alarmTime || '' }));
     const notices = (state.notices || []).filter(n => students.some(st => noticeForStudent(n, st)))
       .map(n => ({ id: n.id, title: n.title, dateTime: n.dateTime }));
@@ -1623,13 +1627,27 @@
     }).join('');
   }
 
+  let showAllActiveExams = false;
+  function isExamArchived(e) {
+    return !!(e && (e.archived === true || String(e.archived || '').toUpperCase() === 'YES'));
+  }
+
   function renderExamManageList() {
     const box = document.getElementById('exam-manage-list');
     if (!box) return;
     const now = Date.now();
-    const list = state.exams.slice().sort((a, b) => String(b.dateTime).localeCompare(String(a.dateTime)));
-    document.getElementById('exam-manage-count').textContent = list.length ? list.length + ' exam(s)' : '';
-    box.innerHTML = list.map(e => {
+    const activeList = state.exams.filter(e => !isExamArchived(e)).sort((a, b) => String(b.dateTime).localeCompare(String(a.dateTime)));
+    const visibleList = showAllActiveExams ? activeList : activeList.slice(0, 2);
+    const archivedCount = state.exams.length - activeList.length;
+    document.getElementById('exam-manage-count').textContent = activeList.length
+      ? ('Showing ' + visibleList.length + ' of ' + activeList.length + (archivedCount ? ' • ' + archivedCount + ' saved in reports' : ''))
+      : (archivedCount ? archivedCount + ' saved in reports' : '');
+    const togBtn = document.getElementById('btn-toggle-all-exams');
+    if (togBtn) {
+      togBtn.classList.toggle('hidden', activeList.length <= 2);
+      togBtn.textContent = showAllActiveExams ? 'Show Latest 2' : ('Show All (' + activeList.length + ')');
+    }
+    box.innerHTML = visibleList.map(e => {
       const t = new Date(e.dateTime).getTime();
       const past = !isNaN(t) && t < now;
       const scored = Object.keys(e.scores || {}).length;
@@ -1642,20 +1660,21 @@
         </div>
         <div class="flex gap-1.5">
           <button type="button" data-edit-exam="${esc(e.id)}" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 text-cyan-400 font-semibold">Edit</button>
-          <button type="button" data-del-exam="${esc(e.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 font-semibold">Delete</button>
+          <button type="button" data-del-exam="${esc(e.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 text-rose-400 font-semibold">${scored ? 'Remove' : 'Delete'}</button>
         </div>
       </div>`;
-    }).join('') || '<p class="text-xs muted">No exams posted yet.</p>';
+    }).join('') || '<p class="text-xs muted">No active exams. Past exam marks remain safe in Monthly Reports.</p>';
   }
 
   function renderExamsTab(list) {
     renderExamManageList();
     const sel = document.getElementById('select-exam-marks');
     const prevVal = sel.value;
-    sel.innerHTML = state.exams.map(e => `<option value="${esc(e.id)}">${esc(e.title)}</option>`).join('');
-    if (prevVal && state.exams.some(e => e.id === prevVal)) sel.value = prevVal;
+    const activeExams = state.exams.filter(e => !isExamArchived(e)).sort((a, b) => String(b.dateTime).localeCompare(String(a.dateTime)));
+    sel.innerHTML = activeExams.map(e => `<option value="${esc(e.id)}">${esc(e.title)}</option>`).join('');
+    if (prevVal && activeExams.some(e => e.id === prevVal)) sel.value = prevVal;
 
-    const exam = state.exams.find(e => e.id === sel.value) || state.exams[0];
+    const exam = activeExams.find(e => e.id === sel.value) || activeExams[0];
     const container = document.getElementById('marks-entry-list');
     if (!exam) { container.innerHTML = '<p class="text-xs muted">No exams created yet.</p>'; return; }
     const tStr = String(exam.type || '');
@@ -1757,7 +1776,7 @@
     const presentDays = Object.values(s.attendance || {}).filter(v => v === 'P').length;
 
     const relevantExams = examsForStudent(s);
-    document.getElementById('student-alarms-list').innerHTML = relevantExams.map(e => {
+    document.getElementById('student-alarms-list').innerHTML = relevantExams.filter(e => !isExamArchived(e)).map(e => {
       const dt = new Date(e.dateTime);
       const alarmTime = e.alarmTime ? new Date(e.alarmTime) : new Date(dt.getTime() - 12 * 60 * 60 * 1000);
       return `
@@ -1816,6 +1835,131 @@
   }
 
   let activePdfGuardianPhone = '';
+  function buildExamRankings(exam, studentList) {
+    const tStr = String(exam.type || '');
+    let showCq = /\bCQ\b/.test(tStr) || tStr === 'Final Test' || Number(exam.cqMax) > 0;
+    const showMcq = /\bMCQ\b/.test(tStr) || tStr === 'Final Test' || Number(exam.mcqMax) > 0;
+    const showPrac = tStr === 'Final Test' || Number(exam.pracMax) > 0;
+    if (!showCq && !showMcq && !showPrac) showCq = true;
+    const maxTotal = (showCq ? (Number(exam.cqMax) || 0) : 0) + (showMcq ? (Number(exam.mcqMax) || 0) : 0) + (showPrac ? (Number(exam.pracMax) || 0) : 0);
+
+    const scoresMap = exam.scores || {};
+    const rows = (studentList || []).map(s => {
+      const hasScore = Object.prototype.hasOwnProperty.call(scoresMap, s.id) && scoresMap[s.id] !== null && scoresMap[s.id] !== undefined;
+      const sc = hasScore ? scoresMap[s.id] : null;
+      const cq = sc && showCq ? (Number(sc.cq) || 0) : 0;
+      const mcq = sc && showMcq ? (Number(sc.mcq) || 0) : 0;
+      const prac = sc && showPrac ? (Number(sc.prac) || 0) : 0;
+      const total = hasScore ? (cq + mcq + prac) : null;
+      const pct = (hasScore && maxTotal > 0) ? Math.round((total / maxTotal) * 100) : null;
+      return { student: s, hasScore, cq, mcq, prac, total, pct, rank: null };
+    });
+
+    rows.sort((a, b) => {
+      if (a.hasScore && !b.hasScore) return -1;
+      if (!a.hasScore && b.hasScore) return 1;
+      if (a.hasScore && b.hasScore && b.total !== a.total) return b.total - a.total;
+      return String(a.student.name || '').localeCompare(String(b.student.name || ''));
+    });
+
+    let lastScore = null, lastRank = 0, appeared = 0, sumTotals = 0;
+    rows.forEach(r => {
+      if (!r.hasScore) return;
+      appeared++;
+      sumTotals += r.total;
+      if (lastScore !== null && r.total === lastScore) {
+        r.rank = lastRank;
+      } else {
+        r.rank = appeared;
+        lastRank = appeared;
+        lastScore = r.total;
+      }
+    });
+
+    const scoredRows = rows.filter(r => r.hasScore);
+    const highestTotal = scoredRows.length ? scoredRows[0].total : 0;
+    const highestNames = scoredRows.filter(r => r.total === highestTotal).map(r => r.student.name);
+    const avgTotal = appeared ? (sumTotals / appeared).toFixed(1) : '0';
+
+    return { showCq, showMcq, showPrac, maxTotal, rows, appeared, highestTotal, highestNames, avgTotal };
+  }
+
+  function showExamResultPdf() {
+    const sel = document.getElementById('select-exam-marks');
+    const examId = (sel && sel.value) || (state.exams.find(e => !isExamArchived(e)) || {}).id || '';
+    const exam = state.exams.find(e => e.id === examId);
+    if (!exam) { showToast('Select or create an exam first'); return; }
+
+    const matched = filteredStudents().filter(s => examsForStudent(s).some(e => e.id === exam.id));
+    const list = matched.length ? matched : filteredStudents();
+    if (!list.length) { showToast('No students found in current filter'); return; }
+
+    const rk = buildExamRankings(exam, list);
+    const allHomeTuition = list.every(s => s.branch === 'Home Tuition');
+    const dtText = exam.dateTime ? String(exam.dateTime).replace('T', ' ') : 'TBA';
+    const partsHead = [
+      rk.showCq ? `<th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">CQ (${Number(exam.cqMax) || 0})</th>` : '',
+      rk.showMcq ? `<th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">MCQ (${Number(exam.mcqMax) || 0})</th>` : '',
+      rk.showPrac ? `<th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">Prac (${Number(exam.pracMax) || 0})</th>` : ''
+    ].join('');
+
+    const bodyRows = rk.rows.map(r => {
+      const isTop = r.hasScore && r.total === rk.highestTotal;
+      const bg = isTop ? 'background:#ecfdf5;font-weight:700;' : '';
+      const rankBadge = r.hasScore
+        ? (r.rank === 1 ? '<span style="background:#059669;color:#fff;padding:1px 7px;border-radius:999px;font-weight:800;">1st</span>' : ('#' + r.rank))
+        : '<span style="color:#94a3b8;">&mdash;</span>';
+      const partsCols = [
+        rk.showCq ? `<td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${r.hasScore ? r.cq : '&mdash;'}</td>` : '',
+        rk.showMcq ? `<td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${r.hasScore ? r.mcq : '&mdash;'}</td>` : '',
+        rk.showPrac ? `<td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${r.hasScore ? r.prac : '&mdash;'}</td>` : ''
+      ].join('');
+      return `<tr style="${bg}">
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${rankBadge}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;"><strong>${esc(r.student.name)}</strong><div style="font-size:10px;color:#475569;font-family:monospace;">${esc(r.student.id)}</div></td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;font-size:10.5px;">${esc(r.student.branch)} &bull; ${esc(r.student.slot)}</td>
+        ${partsCols}
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-weight:800;">${r.hasScore ? (r.total + ' / ' + rk.maxTotal) : '<span style="color:#94a3b8;font-weight:500;">Absent / N/A</span>'}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${r.pct !== null ? (r.pct + '%') : '&mdash;'}</td>
+      </tr>`;
+    }).join('');
+
+    const htmlOut = `
+      <div class="space-y-3 text-xs" style="color:#0f172a;">
+        ${pdfHeaderHtml('Exam Result &amp; Merit List', '', allHomeTuition)}
+        <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;font-size:11px;">
+          <div><span style="color:#64748b;">Exam:</span> <strong>${esc(exam.title)}</strong></div>
+          <div><span style="color:#64748b;">Subject:</span> <strong>${esc(exam.subject || 'Higher Mathematics')}</strong></div>
+          <div><span style="color:#64748b;">Date:</span> <strong>${esc(dtText)}</strong></div>
+          <div><span style="color:#64748b;">Full Marks:</span> <strong>${rk.maxTotal}</strong> &nbsp;|&nbsp; <span style="color:#64748b;">Appeared:</span> <strong>${rk.appeared} / ${list.length}</strong></div>
+          <div style="grid-column:1 / -1;"><span style="color:#64748b;">Topics / Syllabus:</span> ${esc(exam.syllabus || 'As discussed in class')}</div>
+          <div style="grid-column:1 / -1;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:5px 9px;color:#065f46;">
+            <strong>Highest Marks: ${rk.appeared ? (rk.highestTotal + ' / ' + rk.maxTotal) : 'N/A'}</strong>${rk.appeared && rk.highestNames.length ? (' (' + esc(rk.highestNames.join(', ')) + ')') : ''}
+            &nbsp;&bull;&nbsp; Class Average: <strong>${rk.avgTotal} / ${rk.maxTotal}</strong>
+          </div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead>
+            <tr style="background:#0f172a;color:#ffffff;">
+              <th style="border:1px solid #334155;padding:6px 8px;text-align:center;width:54px;">Rank</th>
+              <th style="border:1px solid #334155;padding:6px 8px;text-align:left;">Student Name &amp; ID</th>
+              <th style="border:1px solid #334155;padding:6px 8px;text-align:left;">Batch / Slot</th>
+              ${partsHead}
+              <th style="border:1px solid #334155;padding:6px 8px;text-align:center;">Total</th>
+              <th style="border:1px solid #334155;padding:6px 8px;text-align:center;width:52px;">%</th>
+            </tr>
+          </thead>
+          <tbody>${bodyRows}</tbody>
+        </table>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-top:16px;font-size:10px;color:#475569;">
+          <span>Generated on ${new Date().toLocaleDateString()}</span>
+          <div style="text-align:center;"><div style="width:130px;border-bottom:1px solid #475569;margin-bottom:3px;"></div><strong style="color:#0f172a;">Md. Nurul Abrar (Teacher)</strong></div>
+        </div>
+      </div>
+    `;
+    openPrintModal('Merit List — ' + exam.title, htmlOut, '', false);
+  }
+
   function openPrintModal(title, html, guardianPhone, isAdmitMode) {
     activePdfTitle = title || 'AbrarCoachingDocument';
     activePdfGuardianPhone = normPhone(guardianPhone || '');
@@ -2966,9 +3110,17 @@
       if (!ex) return;
       const n = Object.keys(ex.scores || {}).length;
       document.getElementById('del-exam-id').value = ex.id;
-      document.getElementById('del-exam-msg').textContent = 'Delete "' + ex.title + '"? ' + (n ? n + ' entered mark(s) will be deleted too. ' : '') + 'This cannot be undone.';
+      document.getElementById('del-exam-msg').textContent = n
+        ? ('Remove "' + ex.title + '" from the active list? All ' + n + ' entered mark(s) will stay SAFE in students\' Monthly Performance Reports.')
+        : ('Delete "' + ex.title + '"? No marks have been entered yet.');
       document.getElementById('modal-delete-exam').classList.remove('hidden');
     }
+  });
+
+  const togAllBtn = document.getElementById('btn-toggle-all-exams');
+  if (togAllBtn) togAllBtn.addEventListener('click', () => {
+    showAllActiveExams = !showAllActiveExams;
+    renderExamManageList();
   });
 
   document.getElementById('btn-confirm-del-exam').addEventListener('click', () => {
@@ -2976,12 +3128,22 @@
     const idx = state.exams.findIndex(x => x.id === id);
     document.getElementById('modal-delete-exam').classList.add('hidden');
     if (idx === -1) return;
-    const removed = state.exams.splice(idx, 1)[0];
+    const ex = state.exams[idx];
+    const hasMarks = Object.keys(ex.scores || {}).length > 0;
     if (editingExamId === id) cancelExamEdit();
-    saveState(); pushToSheet({ action: 'deleteExam', examId: id });
-    cancelAlarm(id);
-    renderAll();
-    showToast('Deleted ' + removed.title);
+    if (hasMarks) {
+      ex.archived = 'YES';
+      saveState(); pushToSheet({ action: 'deleteExam', examId: id, keepMarks: true });
+      cancelAlarm(id);
+      renderAll();
+      showToast('Removed ' + ex.title + ' from list (marks kept in reports)');
+    } else {
+      state.exams.splice(idx, 1);
+      saveState(); pushToSheet({ action: 'deleteExam', examId: id, keepMarks: false });
+      cancelAlarm(id);
+      renderAll();
+      showToast('Deleted ' + ex.title);
+    }
   });
 
   document.getElementById('btn-quick-exam').addEventListener('click', () => {
@@ -3079,7 +3241,17 @@
     if (!showCq && !showMcq && !showPrac) showCq = true;
     const total = (showCq ? (Number(sc.cq) || 0) : 0) + (showMcq ? (Number(sc.mcq) || 0) : 0) + (showPrac ? (Number(sc.prac) || 0) : 0);
     const maxTotal = (showCq ? (Number(exam.cqMax) || 0) : 0) + (showMcq ? (Number(exam.mcqMax) || 0) : 0) + (showPrac ? (Number(exam.pracMax) || 0) : 0);
-    const msg = `Abrar Math Coaching Result (${exam.title}): ${s.name} (${s.id}) scored ${total}/${maxTotal}.`;   // plain text: waUrl() encodes it
+    const examStudents = state.students.filter(st => examsForStudent(st).some(ex => ex.id === exam.id));
+    const rk = buildExamRankings(exam, examStudents.length ? examStudents : [s]);
+    const myRow = rk.rows.find(r => r.student.id === s.id);
+    const parts = [];
+    if (showCq) parts.push('CQ ' + (Number(sc.cq) || 0) + '/' + (Number(exam.cqMax) || 0));
+    if (showMcq) parts.push('MCQ ' + (Number(sc.mcq) || 0) + '/' + (Number(exam.mcqMax) || 0));
+    if (showPrac) parts.push('Prac ' + (Number(sc.prac) || 0) + '/' + (Number(exam.pracMax) || 0));
+    const partStr = parts.length > 1 ? (' (' + parts.join(', ') + ')') : '';
+    const rankStr = (myRow && myRow.rank) ? (' Merit Position: #' + myRow.rank + ' out of ' + rk.appeared + '.') : '';
+    const highStr = rk.appeared ? (' Highest Marks: ' + rk.highestTotal + '/' + maxTotal + '.') : '';
+    const msg = `Abrar Math Coaching Result (${exam.title} - ${exam.subject || 'Higher Mathematics'}): ${s.name} (${s.id}) scored ${total}/${maxTotal}${partStr}.${rankStr}${highStr}`;
     window.open(waUrl(s.guardianWa, msg), '_blank', 'noopener,noreferrer');
   });
 
@@ -3203,6 +3375,9 @@
     renderAll();
     showToast('Started ' + curYm + ' for ' + rolled + ' monthly student(s)');
   });
+
+  const resultPdfBtn = document.getElementById('btn-result-pdf');
+  if (resultPdfBtn) resultPdfBtn.addEventListener('click', showExamResultPdf);
 
   const admitBtn = document.getElementById('btn-admit-cards');
   if (admitBtn) admitBtn.addEventListener('click', () => {
