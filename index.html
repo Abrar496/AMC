@@ -1125,15 +1125,42 @@
     return parsed;
   }
 
+  const _httpPending = {};
+  let _httpSeq = 1;
+  window.__amcHttpDone = function(reqId, raw) {
+    const cb = _httpPending[reqId];
+    if (!cb) return;
+    delete _httpPending[reqId];
+    clearTimeout(cb.timer);
+    try { cb.resolve(parseApiText(raw)); } catch (err) { cb.reject(err); }
+  };
+
+  function bridgeHttpPromise(fnName, args, timeoutMs) {
+    return new Promise((resolve, reject) => {
+      const reqId = 'r' + (_httpSeq++) + '_' + Date.now();
+      const timer = setTimeout(() => {
+        delete _httpPending[reqId];
+        reject(new Error('Request timed out'));
+      }, timeoutMs || 35000);
+      _httpPending[reqId] = { resolve, reject, timer };
+      try {
+        CoachingBridge[fnName].apply(CoachingBridge, [reqId].concat(args));
+      } catch (e) {
+        delete _httpPending[reqId];
+        clearTimeout(timer);
+        reject(e);
+      }
+    });
+  }
+
   async function apiPost(body, timeoutMs) {
     const url = scriptUrl();
     const payload = JSON.stringify(body);
-    if (typeof CoachingBridge !== 'undefined' && CoachingBridge.httpPost) {
-      const raw = CoachingBridge.httpPost(url, payload);
-      return parseApiText(raw);
+    if (typeof CoachingBridge !== 'undefined' && CoachingBridge.httpPostAsync) {
+      return await bridgeHttpPromise('httpPostAsync', [url, payload], timeoutMs || 35000);
     }
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 40000) : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 35000) : null;
     try {
       const res = await fetch(url, { method: 'POST', redirect: 'follow', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload, signal: ctl ? ctl.signal : undefined });
       return parseApiText(await res.text());
@@ -1141,12 +1168,11 @@
   }
 
   async function apiGet(fullUrl, timeoutMs) {
-    if (typeof CoachingBridge !== 'undefined' && CoachingBridge.httpGet) {
-      const raw = CoachingBridge.httpGet(fullUrl);
-      return parseApiText(raw);
+    if (typeof CoachingBridge !== 'undefined' && CoachingBridge.httpGetAsync) {
+      return await bridgeHttpPromise('httpGetAsync', [fullUrl], timeoutMs || 30000);
     }
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 35000) : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs || 30000) : null;
     try {
       const res = await fetch(fullUrl, { method: 'GET', redirect: 'follow', credentials: 'omit', signal: ctl ? ctl.signal : undefined });
       return parseApiText(await res.text());
@@ -2630,30 +2656,19 @@
       pendingQrView = '';
     }
     pendingQrStudentId = '';
+    saveAutoSession({ role: 'guardian', guardianWa: gPhone, studentId: sid || '', savedAt: Date.now() });
+    if (typeof CoachingBridge !== 'undefined' && CoachingBridge.saveGuardianForAlerts) {
+      CoachingBridge.saveGuardianForAlerts(gPhone, sid || '', url || '');
+    }
     syncAlarmsFor(mine);
   });
 
-  document.getElementById('form-teacher-login').addEventListener('submit', async e => {
-    e.preventDefault();
-    const mob = normPhone(document.getElementById('login-teacher-mobile').value);
-    const pass = document.getElementById('login-teacher-pass').value;
-    if (!mob || !pass) { showToast('Enter mobile and password'); return; }
-    let ok = false;
-    if (scriptUrl()) {
-      try {
-        showToast('Signing in…');
-        const d = await apiPost({ action: 'teacherLogin', mobile: mob, password: pass, deviceKey: deviceKey() });
-        if (d && d.ok) { sessionToken = d.token; ok = true; await rememberLocalLogin(mob, pass); }
-        else { showToast((d && d.error) || 'Invalid teacher mobile or password'); return; }
-      } catch (err) {
-        ok = await verifyLocalLogin(mob, pass);
-        if (!ok) { showToast('No connection. Offline login works only after one successful online login on this phone.'); return; }
-        showToast('Offline mode — changes upload when you are online');
-      }
-    } else {
-      ok = await verifyLocalLogin(mob, pass);
-      if (!ok) { showToast('Set the admission/sync link first'); return; }
-    }
+  const SESSION_SAVE_KEY = 'amc_auto_session_v1';
+  function saveAutoSession(obj) { try { localStorage.setItem(SESSION_SAVE_KEY, JSON.stringify(obj)); } catch (_) {} }
+  function loadAutoSession() { try { return JSON.parse(localStorage.getItem(SESSION_SAVE_KEY) || 'null'); } catch (_) { return null; } }
+  function clearAutoSession() { try { localStorage.removeItem(SESSION_SAVE_KEY); } catch (_) {} }
+
+  function openTeacherDashboardUI(mob) {
     enterTeacherMode();
     teacherMobile = mob;
     document.getElementById('login-teacher-pass').value = '';
@@ -2664,12 +2679,63 @@
     switchTeacherTab('home');
     renderAll();
     updateSyncBadge();
+  }
+
+  document.getElementById('form-teacher-login').addEventListener('submit', async e => {
+    e.preventDefault();
+    const mob = normPhone(document.getElementById('login-teacher-mobile').value);
+    const pass = document.getElementById('login-teacher-pass').value;
+    if (!mob || !pass) { showToast('Enter mobile and password'); return; }
+
+    // Instant login if credentials already verified locally on this phone — sync online in background!
+    const localOk = await verifyLocalLogin(mob, pass);
+    if (localOk) {
+      openTeacherDashboardUI(mob);
+      if (scriptUrl()) {
+        showToast('Signed in! Syncing in background…');
+        apiPost({ action: 'teacherLogin', mobile: mob, password: pass, deviceKey: deviceKey() })
+          .then(async d => {
+            if (d && d.ok) {
+              sessionToken = d.token;
+              saveAutoSession({ role: 'teacher', mobile: mob, token: d.token, savedAt: Date.now() });
+              await flushOutbox();
+              syncTeacherFromSheet();
+            } else if (d && d.error) {
+              showToast(d.error);
+            }
+          })
+          .catch(() => { showToast('Offline mode — changes will upload when online'); });
+      }
+      return;
+    }
+
+    if (!scriptUrl()) { showToast('Set the admission/sync link first'); return; }
+    try {
+      showToast('Signing in…');
+      const d = await apiPost({ action: 'teacherLogin', mobile: mob, password: pass, deviceKey: deviceKey() });
+      if (d && d.ok) {
+        sessionToken = d.token;
+        await rememberLocalLogin(mob, pass);
+        saveAutoSession({ role: 'teacher', mobile: mob, token: d.token, savedAt: Date.now() });
+      } else {
+        showToast((d && d.error) || 'Invalid teacher mobile or password');
+        return;
+      }
+    } catch (err) {
+      showToast('No connection. First login on this phone needs internet.');
+      return;
+    }
+    openTeacherDashboardUI(mob);
     if (sessionToken) { await flushOutbox(); syncTeacherFromSheet(); }
   });
 
   document.getElementById('btn-logout').addEventListener('click', () => {
     if (sessionToken) { const t = sessionToken; apiPost({ action: 'logout', token: t }).catch(() => {}); }
     sessionToken = ''; teacherMobile = '';
+    clearAutoSession();
+    if (typeof CoachingBridge !== 'undefined' && CoachingBridge.clearGuardianForAlerts) {
+      CoachingBridge.clearGuardianForAlerts();
+    }
     enterTeacherMode();                                   // leaves guardian data behind; teacher copy untouched
     document.getElementById('login-guardian-wa').value = ''; document.getElementById('login-student-id').value = '';
     document.getElementById('login-sid-wrap').classList.add('hidden');
@@ -3574,6 +3640,50 @@
       showToast('Enter Guardian WhatsApp to view marks for ' + qrSid);
     }
   } catch (_) {}
+
+  // Auto-resume saved Teacher or Student/Guardian session instantly on open + silently sync notices/alarms
+  (function autoResumeSavedSession() {
+    if (pendingQrStudentId) return; // Let QR scan flow handle login
+    const saved = loadAutoSession();
+    if (!saved) return;
+    if (saved.role === 'teacher' && saved.token && (Date.now() - (saved.savedAt || 0) < 5.5 * 3600 * 1000)) {
+      sessionToken = saved.token;
+      openTeacherDashboardUI(saved.mobile || '01616397272');
+      if (scriptUrl()) { flushOutbox().then(() => syncTeacherFromSheet()); }
+      return;
+    }
+    if (saved.role === 'guardian' && saved.guardianWa) {
+      const gPhone = saved.guardianWa;
+      const sid = saved.studentId || '';
+      enterGuardianMode(gPhone);
+      const cachedMine = viewStudents();
+      if (cachedMine.length) {
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('teacher-view').classList.add('hidden');
+        document.getElementById('student-view').classList.remove('hidden');
+        document.getElementById('btn-logout').classList.remove('hidden');
+        renderStudentView();
+        syncAlarmsFor(cachedMine);
+      }
+      const url = scriptUrl();
+      if (url) {
+        apiGet(url + '?action=studentLogin&guardianWa=' + encodeURIComponent(gPhone) + (sid ? '&studentId=' + encodeURIComponent(sid) : ''))
+          .then(data => {
+            if (data && data.ok && Array.isArray(data.students) && data.students.length) {
+              enterGuardianMode(gPhone);
+              applySheetPayload(data, { replaceAll: true });
+              saveState();
+              document.getElementById('login-view').classList.add('hidden');
+              document.getElementById('teacher-view').classList.add('hidden');
+              document.getElementById('student-view').classList.remove('hidden');
+              document.getElementById('btn-logout').classList.remove('hidden');
+              renderStudentView();
+              syncAlarmsFor(viewStudents());
+            }
+          }).catch(() => {});
+      }
+    }
+  })();
 
   if (typeof CoachingBridge !== 'undefined') document.getElementById('install-app-banner').classList.add('hidden');
   document.getElementById('btn-dismiss-install').addEventListener('click', () => document.getElementById('install-app-banner').classList.add('hidden'));
