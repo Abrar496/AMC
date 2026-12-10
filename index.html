@@ -395,6 +395,7 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <select id="select-exam-marks" class="inp text-xs border rounded-xl px-2.5 py-1.5 max-w-[165px]"></select>
             <button id="btn-result-pdf" type="button" style="background:#059669;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">Result PDF</button>
+            <button id="btn-charge-exam-fee" type="button" style="background:#d97706;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">+ Exam Fee</button>
             <button id="btn-admit-cards" type="button" style="background:#4f46e5;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">Admit Cards (A4)</button>
             <button id="btn-save-batch-marks" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">Save All Marks</button>
           </div>
@@ -568,6 +569,7 @@
           <option value="cycle_8">By Day (8 Classes)</option>
           <option value="cycle_10">By Day (10 Classes)</option>
           <option value="cycle_12">By Day (12 Classes)</option>
+          <option value="exam_only">Exam Batch (Per Exam)</option>
         </select>
       </div>
       <div>
@@ -881,6 +883,37 @@
         <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 text-white font-bold">Submit Registration</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- EXAM BATCH PER-EXAM FEE MODAL -->
+<div id="modal-exam-fee" class="no-print hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+  <div class="surface border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-700/40 pb-2.5">
+      <h3 class="text-base font-extrabold text-white-adapt">Charge Exam Batch Fee</h3>
+      <button data-close="modal-exam-fee" type="button" class="px-2.5 py-1 rounded-lg bg-slate-700 text-slate-200 text-xs font-bold">&times;</button>
+    </div>
+    <div id="exam-fee-info" class="text-xs text-slate-300 space-y-1"></div>
+    <div class="grid grid-cols-2 gap-2.5 text-xs">
+      <div class="col-span-2">
+        <label class="block font-semibold muted mb-1">Charge Title</label>
+        <input id="ef-title" type="text" class="inp w-full border rounded-xl px-3 py-2" placeholder="Exam Fee — Class Test 1">
+      </div>
+      <div>
+        <label class="block font-semibold muted mb-1">Amount (BDT)</label>
+        <input id="ef-amount" type="number" min="1" value="100" class="inp w-full border rounded-xl px-3 py-2 font-bold">
+      </div>
+      <div class="flex items-end pb-1">
+        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="ef-skip-absent" type="checkbox" checked class="accent-cyan-500">
+          <span>Skip Absent</span>
+        </label>
+      </div>
+    </div>
+    <div class="flex items-center justify-end gap-2 pt-2">
+      <button data-close="modal-exam-fee" type="button" class="px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 text-xs font-bold">Cancel</button>
+      <button id="btn-confirm-exam-fee" type="button" style="background:#d97706;color:#ffffff;" class="px-4 py-2 rounded-xl text-xs font-extrabold shadow">Add Exam Fee</button>
+    </div>
   </div>
 </div>
 
@@ -1347,15 +1380,16 @@
     const cycleMap = { cycle_8: 8, cycle_10: 10, cycle_12: 12 };
     const cycleTarget = cycleMap[s.billingType] || 0;
     const isCycle = cycleTarget > 0;
-    const netFee = Math.max(0, (Number(s.monthlyFee) || 0) - (Number(s.scholarship) || 0));
-    const fine = s.branch === 'Home Tuition' ? 0 : (Number(s.manualAbsentFine) || 0);
+    const isExamOnly = s.billingType === 'exam_only';
+    const netFee = isExamOnly ? 0 : Math.max(0, (Number(s.monthlyFee) || 0) - (Number(s.scholarship) || 0));
+    const fine = (s.branch === 'Home Tuition' || isExamOnly) ? 0 : (Number(s.manualAbsentFine) || 0);
     const manualTotal = (s.manualCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
     const prevDue = Number(s.previousDue) || 0;
     const paid = Number(s.paidCurrent) || 0;
     const totalBill = prevDue + netFee + fine + manualTotal;
     const due = Math.max(0, totalBill - paid);
     const credit = Math.max(0, paid - totalBill);          // paid more than billed = advance, shown instead of being lost
-    return { isCycle, cycleTarget, presentCount, netFee, absentCount, fine, manualTotal, prevDue, paid, totalBill, due, credit };
+    return { isCycle, isExamOnly, cycleTarget, presentCount, netFee, absentCount, fine, manualTotal, prevDue, paid, totalBill, due, credit };
   }
 
   function getClasses() {
@@ -1528,7 +1562,7 @@
             </span>
           </div>
           <div class="text-xs muted space-y-1.5 border-t border-slate-700/40 pt-2.5">
-            <div>${l.isCycle ? `By Day (${l.presentCount}/${l.cycleTarget} Classes): <strong class="text-white-adapt">${l.netFee} BDT</strong>` : `Monthly Fee: <strong class="text-white-adapt">${l.netFee} BDT</strong>${s.scholarship > 0 ? ' (Schol: -' + s.scholarship + ')' : ''}`}</div>
+            <div>${l.isExamOnly ? `<span style="background:rgba(245,158,11,0.18);color:#fbbf24;padding:1px 6px;border-radius:6px;font-weight:800;">EXAM BATCH</span> Per Exam Fee (No Monthly)` : l.isCycle ? `By Day (${l.presentCount}/${l.cycleTarget} Classes): <strong class="text-white-adapt">${l.netFee} BDT</strong>` : `Monthly Fee: <strong class="text-white-adapt">${l.netFee} BDT</strong>${s.scholarship > 0 ? ' (Schol: -' + s.scholarship + ')' : ''}`}</div>
             <div class="flex flex-wrap items-center gap-2">
               <span>Student: <strong class="text-white-adapt">${esc(s.studentWa || '—')}</strong></span>
               ${s.studentWa ? `<a href="tel:${esc(s.studentWa)}" class="px-2 py-0.5 rounded-lg surface-2 border font-semibold">Call</a><a href="${waUrl(s.studentWa, `Assalamu Alaikum ${s.name}, update from Abrar Math Coaching (${s.id}).`)}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400 font-semibold">WA</a>` : ''}
@@ -1613,7 +1647,7 @@
               <span class="mono text-xs font-bold text-cyan-400">${esc(s.id)}</span>
               <span class="text-sm font-bold text-white-adapt">${esc(s.name)}</span>
             </div>
-            <p class="text-xs muted">Prev: <strong>${l.prevDue}</strong> + ${l.isCycle ? `Cycle (${l.presentCount}/${l.cycleTarget})` : 'Fee'}: <strong>${l.netFee}</strong> + Fine: <strong>${l.fine}</strong> + Manual: <strong>${l.manualTotal}</strong> &minus; Paid: <strong>${l.paid}</strong></p>
+            <p class="text-xs muted">Prev: <strong>${l.prevDue}</strong> + ${l.isExamOnly ? '<span style="color:#fbbf24;font-weight:800;">Exam Batch</span>' : l.isCycle ? `Cycle (${l.presentCount}/${l.cycleTarget})` : 'Fee'}: <strong>${l.netFee}</strong> + Fine: <strong>${l.fine}</strong> + Manual: <strong>${l.manualTotal}</strong> &minus; Paid: <strong>${l.paid}</strong></p>
             ${(s.manualCharges && s.manualCharges.length) ? `<div class="flex flex-wrap gap-1.5 pt-1">${s.manualCharges.map((c, idx) => `<span class="surface-2 border rounded-lg px-2 py-0.5 text-[11px] flex items-center gap-1.5"><span>${esc(c.title)}: <strong>${c.amount}</strong></span><button type="button" data-edit-chg="${idx}" data-id="${esc(s.id)}" class="text-cyan-400 font-bold">Edit</button><button type="button" data-del-chg="${idx}" data-id="${esc(s.id)}" class="text-rose-400 font-bold">&times;</button></span>`).join('')}</div>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
@@ -1683,9 +1717,10 @@
     const showPrac = tStr === 'Final Test' || Number(exam.pracMax) > 0;
     if (!showCq && !showMcq && !showPrac) showCq = true;
     container.innerHTML = list.filter(s => examsForStudent(s).indexOf(exam) !== -1).map(s => {
-      const sc = (exam.scores || {})[s.id] || { cq: '', mcq: '', prac: '' };
-      const total = (showCq ? (Number(sc.cq) || 0) : 0) + (showMcq ? (Number(sc.mcq) || 0) : 0) + (showPrac ? (Number(sc.prac) || 0) : 0);
-      const maxTotal = (showCq ? (Number(exam.cqMax) || 0) : 0) + (showMcq ? (Number(exam.mcqMax) || 0) : 0) + (showPrac ? (Number(exam.pracMax) || 0) : 0);
+      const rawSc = (exam.scores || {})[s.id];
+      const isAbs = isScoreAbsent(rawSc);
+      const sc = isAbs ? { cq: '', mcq: '', prac: '' } : (rawSc || { cq: '', mcq: '', prac: '' });
+      const absStyle = isAbs ? 'background:#e11d48;color:#ffffff;' : 'background:rgba(244,63,94,0.14);color:#fb7185;';
       return `
         <div class="surface-2 border rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
@@ -1693,9 +1728,10 @@
             <p class="mono muted">${esc(s.id)}</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
-            ${showCq ? `<label class="muted">CQ/${exam.cqMax || '-'}</label><input data-mark-id="${esc(s.id)}" data-exam-id="${esc(exam.id)}" data-part="cq" type="number" value="${sc.cq}" class="inp w-12 border rounded-lg px-1 py-1 text-center font-bold">` : ''}
-            ${showMcq ? `<label class="muted">MCQ/${exam.mcqMax || '-'}</label><input data-mark-id="${esc(s.id)}" data-exam-id="${esc(exam.id)}" data-part="mcq" type="number" value="${sc.mcq}" class="inp w-12 border rounded-lg px-1 py-1 text-center font-bold">` : ''}
-            ${showPrac ? `<label class="muted">Prac/${exam.pracMax || '-'}</label><input data-mark-id="${esc(s.id)}" data-exam-id="${esc(exam.id)}" data-part="prac" type="number" value="${sc.prac}" class="inp w-12 border rounded-lg px-1 py-1 text-center font-bold">` : ''}
+            ${showCq ? `<label class="muted">CQ/${exam.cqMax || '-'}</label><input data-mark-id="${esc(s.id)}" data-exam-id="${esc(exam.id)}" data-part="cq" type="number" value="${sc.cq}" ${isAbs ? 'disabled' : ''} class="inp w-12 border rounded-lg px-1 py-1 text-center font-bold ${isAbs ? 'opacity-40' : ''}">` : ''}
+            ${showMcq ? `<label class="muted">MCQ/${exam.mcqMax || '-'}</label><input data-mark-id="${esc(s.id)}" data-exam-id="${esc(exam.id)}" data-part="mcq" type="number" value="${sc.mcq}" ${isAbs ? 'disabled' : ''} class="inp w-12 border rounded-lg px-1 py-1 text-center font-bold ${isAbs ? 'opacity-40' : ''}">` : ''}
+            ${showPrac ? `<label class="muted">Prac/${exam.pracMax || '-'}</label><input data-mark-id="${esc(s.id)}" data-exam-id="${esc(exam.id)}" data-part="prac" type="number" value="${sc.prac}" ${isAbs ? 'disabled' : ''} class="inp w-12 border rounded-lg px-1 py-1 text-center font-bold ${isAbs ? 'opacity-40' : ''}">` : ''}
+            <button type="button" data-absent-mark="${esc(s.id)}" data-exam-id="${esc(exam.id)}" style="${absStyle}" class="px-2 py-1 rounded-lg font-bold">${isAbs ? 'Absent ✓' : 'Abs'}</button>
             <button type="button" data-save-mark="${esc(s.id)}" data-exam-id="${esc(exam.id)}" class="px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold">Save</button>
             <button type="button" data-wa-mark="${esc(s.id)}" data-exam-id="${esc(exam.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold">WA</button>
           </div>
@@ -1815,13 +1851,14 @@
     `;
     document.getElementById('student-marks-list').innerHTML = examsForStudent(s).map(e => {
       const sc = (e.scores || {})[s.id];
+      const abs = isScoreAbsent(sc);
       const total = sc ? (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0) : '—';
       const maxTotal = (Number(e.cqMax) || 0) + (Number(e.mcqMax) || 0) + (Number(e.pracMax) || 0);
-      return `<div class="flex justify-between border-b border-slate-700/40 pb-2 text-xs"><span>${esc(e.title)}</span><span class="mono font-bold text-cyan-400">${total} / ${maxTotal}</span></div>`;
+      return `<div class="flex justify-between border-b border-slate-700/40 pb-2 text-xs"><span>${esc(e.title)}</span><span class="mono font-bold ${abs ? 'text-rose-400' : 'text-cyan-400'}">${abs ? 'Absent' : (total + ' / ' + maxTotal)}</span></div>`;
     }).join('');
     document.getElementById('student-fee-detail').innerHTML = `
       <p>Previous Due: <strong class="text-white-adapt">${l.prevDue} BDT</strong></p>
-      <p>${l.isCycle ? `Tuition (${l.cycleTarget}-Day Cycle &bull; ${l.presentCount}/${l.cycleTarget} Done)` : `Monthly Fee (${s.monthlyFee} - ${s.scholarship} Schol)`}: <strong class="text-white-adapt">${l.netFee} BDT</strong></p>
+      <p>${l.isExamOnly ? 'Exam Batch (Per Exam — No Monthly Fee)' : l.isCycle ? `Tuition (${l.cycleTarget}-Day Cycle &bull; ${l.presentCount}/${l.cycleTarget} Done)` : `Monthly Fee (${s.monthlyFee} - ${s.scholarship} Schol)`}: <strong class="text-white-adapt">${l.netFee} BDT</strong></p>
       <p>Manual Charges: <strong class="text-white-adapt">${l.manualTotal} BDT</strong></p>
       <p>Paid: <strong class="text-emerald-400">${l.paid} BDT</strong> &bull; Remaining Due: <strong class="text-amber-400">${l.due} BDT</strong>${l.credit > 0 ? ' &bull; Advance: <strong class="text-emerald-400">' + l.credit + ' BDT</strong>' : ''}</p>
     `;
@@ -1835,6 +1872,10 @@
   }
 
   let activePdfGuardianPhone = '';
+  function isScoreAbsent(sc) {
+    return !!(sc && (sc.absent === true || Number(sc.cq) === -1));
+  }
+
   function buildExamRankings(exam, studentList) {
     const tStr = String(exam.type || '');
     let showCq = /\bCQ\b/.test(tStr) || tStr === 'Final Test' || Number(exam.cqMax) > 0;
@@ -1845,20 +1886,23 @@
 
     const scoresMap = exam.scores || {};
     const rows = (studentList || []).map(s => {
-      const hasScore = Object.prototype.hasOwnProperty.call(scoresMap, s.id) && scoresMap[s.id] !== null && scoresMap[s.id] !== undefined;
-      const sc = hasScore ? scoresMap[s.id] : null;
-      const cq = sc && showCq ? (Number(sc.cq) || 0) : 0;
-      const mcq = sc && showMcq ? (Number(sc.mcq) || 0) : 0;
-      const prac = sc && showPrac ? (Number(sc.prac) || 0) : 0;
+      const raw = Object.prototype.hasOwnProperty.call(scoresMap, s.id) ? scoresMap[s.id] : null;
+      const absent = isScoreAbsent(raw);
+      const hasScore = !absent && raw !== null && raw !== undefined;
+      const cq = hasScore && showCq ? (Number(raw.cq) || 0) : 0;
+      const mcq = hasScore && showMcq ? (Number(raw.mcq) || 0) : 0;
+      const prac = hasScore && showPrac ? (Number(raw.prac) || 0) : 0;
       const total = hasScore ? (cq + mcq + prac) : null;
       const pct = (hasScore && maxTotal > 0) ? Math.round((total / maxTotal) * 100) : null;
-      return { student: s, hasScore, cq, mcq, prac, total, pct, rank: null };
+      return { student: s, absent, hasScore, cq, mcq, prac, total, pct, rank: null };
     });
 
     rows.sort((a, b) => {
       if (a.hasScore && !b.hasScore) return -1;
       if (!a.hasScore && b.hasScore) return 1;
       if (a.hasScore && b.hasScore && b.total !== a.total) return b.total - a.total;
+      if (a.absent && !b.absent) return -1;
+      if (!a.absent && b.absent) return 1;
       return String(a.student.name || '').localeCompare(String(b.student.name || ''));
     });
 
@@ -1881,7 +1925,8 @@
     const highestNames = scoredRows.filter(r => r.total === highestTotal).map(r => r.student.name);
     const avgTotal = appeared ? (sumTotals / appeared).toFixed(1) : '0';
 
-    return { showCq, showMcq, showPrac, maxTotal, rows, appeared, highestTotal, highestNames, avgTotal };
+    const absentCount = rows.filter(r => r.absent).length;
+    return { showCq, showMcq, showPrac, maxTotal, rows, appeared, absentCount, highestTotal, highestNames, avgTotal };
   }
 
   function showExamResultPdf() {
@@ -1917,9 +1962,9 @@
       return `<tr style="${bg}">
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${rankBadge}</td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;"><strong>${esc(r.student.name)}</strong><div style="font-size:10px;color:#475569;font-family:monospace;">${esc(r.student.id)}</div></td>
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;font-size:10.5px;">${esc(r.student.branch)} &bull; ${esc(r.student.slot)}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;font-size:10.5px;">${esc(r.student.branch)} &bull; ${esc(r.student.slot)}${r.student.billingType === 'exam_only' ? ' <span style="background:#fef3c7;color:#92400e;font-size:8.5px;font-weight:800;padding:1px 4px;border-radius:3px;">Exam Batch</span>' : ''}</td>
         ${partsCols}
-        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-weight:800;">${r.hasScore ? (r.total + ' / ' + rk.maxTotal) : '<span style="color:#94a3b8;font-weight:500;">Absent / N/A</span>'}</td>
+        <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;font-weight:800;">${r.hasScore ? (r.total + ' / ' + rk.maxTotal) : (r.absent ? '<span style="color:#be123c;font-weight:800;">ABSENT</span>' : '<span style="color:#94a3b8;font-weight:500;">N/A</span>')}</td>
         <td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:center;">${r.pct !== null ? (r.pct + '%') : '&mdash;'}</td>
       </tr>`;
     }).join('');
@@ -1931,7 +1976,7 @@
           <div><span style="color:#64748b;">Exam:</span> <strong>${esc(exam.title)}</strong></div>
           <div><span style="color:#64748b;">Subject:</span> <strong>${esc(exam.subject || 'Higher Mathematics')}</strong></div>
           <div><span style="color:#64748b;">Date:</span> <strong>${esc(dtText)}</strong></div>
-          <div><span style="color:#64748b;">Full Marks:</span> <strong>${rk.maxTotal}</strong> &nbsp;|&nbsp; <span style="color:#64748b;">Appeared:</span> <strong>${rk.appeared} / ${list.length}</strong></div>
+          <div><span style="color:#64748b;">Full Marks:</span> <strong>${rk.maxTotal}</strong> &nbsp;|&nbsp; <span style="color:#64748b;">Appeared:</span> <strong>${rk.appeared} / ${list.length}</strong>${rk.absentCount ? (' &nbsp;|&nbsp; <span style="color:#be123c;font-weight:700;">Absent: ' + rk.absentCount + '</span>') : ''}</div>
           <div style="grid-column:1 / -1;"><span style="color:#64748b;">Topics / Syllabus:</span> ${esc(exam.syllabus || 'As discussed in class')}</div>
           <div style="grid-column:1 / -1;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:5px 9px;color:#065f46;">
             <strong>Highest Marks: ${rk.appeared ? (rk.highestTotal + ' / ' + rk.maxTotal) : 'N/A'}</strong>${rk.appeared && rk.highestNames.length ? (' (' + esc(rk.highestNames.join(', ')) + ')') : ''}
@@ -2202,7 +2247,7 @@
               <div style="display:grid;grid-template-columns:1.3fr 0.85fr 1.15fr;gap:8px;font-size:${compact ? '10px' : '11px'};">
                 <div><span style="font-size:8px;color:#64748b;display:block;">Student Name</span><strong style="font-size:${compact ? '11.5px' : '12.5px'};color:#020617;">${esc(s.name)}</strong></div>
                 <div><span style="font-size:8px;color:#64748b;display:block;">Class / Year</span><strong>${esc(s.classYear)}</strong></div>
-                <div><span style="font-size:8px;color:#64748b;display:block;">Branch &amp; Slot</span><strong>${esc(s.branch)} &bull; ${esc(s.slot)}</strong></div>
+                <div><span style="font-size:8px;color:#64748b;display:block;">Branch &amp; Slot</span><strong>${esc(s.branch)} &bull; ${esc(s.slot)}</strong>${s.billingType === 'exam_only' ? ' <span style="background:#fef3c7;color:#92400e;font-size:7.5px;font-weight:800;padding:0 4px;border-radius:3px;">EXAM BATCH</span>' : ''}</div>
               </div>
               <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:${compact ? '4px 8px' : '6px 10px'};font-size:${compact ? '9px' : '10px'};line-height:1.3;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
@@ -2288,10 +2333,11 @@
     const l = calcLedger(s);
     const stuExams = examsForStudent(s);
     const rows = stuExams.length ? stuExams.map(e => {
-      const sc = (e.scores || {})[s.id] || { cq: 0, mcq: 0, prac: 0 };
-      const tot = (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0);
+      const sc = (e.scores || {})[s.id];
+      const abs = isScoreAbsent(sc);
+      const tot = sc ? (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0) : 0;
       const max = (Number(e.cqMax) || 0) + (Number(e.mcqMax) || 0) + (Number(e.pracMax) || 0);
-      return `<tr><td class="p-2 border-b">${esc(e.title)}</td><td class="p-2 border-b">${esc(e.type)}</td><td class="p-2 border-b mono">${tot} / ${max}</td></tr>`;
+      return `<tr><td class="p-2 border-b">${esc(e.title)}</td><td class="p-2 border-b">${esc(e.type)}</td><td class="p-2 border-b mono">${abs ? '<strong style="color:#be123c;">Absent</strong>' : (tot + ' / ' + max)}</td></tr>`;
     }).join('') : '<tr><td colspan="3" class="p-2 text-center">No exams recorded for this class/slot yet.</td></tr>';
     const html = `
       <div class="space-y-4 text-xs">
@@ -2314,10 +2360,11 @@
     const l = calcLedger(s);
     const present = Object.values(s.attendance || {}).filter(v => v === 'P').length;
     const examRows = examsForStudent(s).map(e => {
-      const sc = (e.scores || {})[s.id] || { cq: 0, mcq: 0, prac: 0 };
-      const tot = (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0);
+      const sc = (e.scores || {})[s.id];
+      const abs = isScoreAbsent(sc);
+      const tot = sc ? (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0) : 0;
       const max = (Number(e.cqMax) || 0) + (Number(e.mcqMax) || 0) + (Number(e.pracMax) || 0);
-      return `<li>${esc(e.title)}: <strong>${tot} / ${max}</strong></li>`;
+      return `<li>${esc(e.title)}: ${abs ? '<strong style="color:#be123c;">Absent</strong>' : ('<strong>' + tot + ' / ' + max + '</strong>')}</li>`;
     }).join('');
     const html = `
       <div class="space-y-4 text-xs">
@@ -3211,28 +3258,52 @@
   });
 
   document.getElementById('marks-entry-list').addEventListener('click', e => {
+    const absSid = e.target.dataset.absentMark;
     const saveSid = e.target.dataset.saveMark;
     const waSid = e.target.dataset.waMark;
-    const sid = saveSid || waSid;
+    const sid = absSid || saveSid || waSid;
     const eid = e.target.dataset.examId;
     if (!sid || !eid) return;
     const exam = state.exams.find(x => x.id === eid);
     const s = state.students.find(x => x.id === sid);
     if (!exam || !s) return;
 
-    const rowInputs = document.querySelectorAll(`#marks-entry-list input[data-mark-id="${sid}"][data-exam-id="${eid}"]`);
     exam.scores = exam.scores || {};
-    const sc = exam.scores[sid] || { cq: 0, mcq: 0, prac: 0 };
-    rowInputs.forEach(inp => { if (inp.value !== '') sc[inp.dataset.part || 'cq'] = Number(inp.value) || 0; });
-    exam.scores[sid] = sc;
-    saveState();
-    pushToSheet({ action: 'saveMark', examId: eid, studentId: sid, cq: sc.cq || 0, mcq: sc.mcq || 0, prac: sc.prac || 0 });
-    renderStudentView();
-
-    if (saveSid) {
-      showToast('Saved marks for ' + s.name);
+    if (absSid) {
+      if (isScoreAbsent(exam.scores[sid])) {
+        delete exam.scores[sid];
+        saveState();
+        renderExamsTab(filteredStudents());
+        renderStudentView();
+        showToast('Cleared Absent for ' + s.name + ' — enter marks now');
+      } else {
+        exam.scores[sid] = { cq: -1, mcq: 0, prac: 0 };
+        saveState();
+        pushToSheet({ action: 'saveMark', examId: eid, studentId: sid, cq: -1, mcq: 0, prac: 0 });
+        renderExamsTab(filteredStudents());
+        renderStudentView();
+        showToast('Marked ' + s.name + ' as Absent');
+      }
       return;
     }
+
+    const wasAbsent = isScoreAbsent(exam.scores[sid]);
+    if (!wasAbsent) {
+      const rowInputs = document.querySelectorAll(`#marks-entry-list input[data-mark-id="${sid}"][data-exam-id="${eid}"]`);
+      const sc = exam.scores[sid] || { cq: 0, mcq: 0, prac: 0 };
+      rowInputs.forEach(inp => { if (inp.value !== '') sc[inp.dataset.part || 'cq'] = Number(inp.value) || 0; });
+      exam.scores[sid] = sc;
+      saveState();
+      pushToSheet({ action: 'saveMark', examId: eid, studentId: sid, cq: sc.cq || 0, mcq: sc.mcq || 0, prac: sc.prac || 0 });
+      renderStudentView();
+    }
+
+    if (saveSid) {
+      showToast(wasAbsent ? (s.name + ' is marked Absent') : ('Saved marks for ' + s.name));
+      return;
+    }
+
+    const sc = exam.scores[sid] || { cq: 0, mcq: 0, prac: 0 };
 
     const tStr = String(exam.type || '');
     let showCq = /\bCQ\b/.test(tStr) || tStr === 'Final Test' || Number(exam.cqMax) > 0;
@@ -3251,7 +3322,9 @@
     const partStr = parts.length > 1 ? (' (' + parts.join(', ') + ')') : '';
     const rankStr = (myRow && myRow.rank) ? (' Merit Position: #' + myRow.rank + ' out of ' + rk.appeared + '.') : '';
     const highStr = rk.appeared ? (' Highest Marks: ' + rk.highestTotal + '/' + maxTotal + '.') : '';
-    const msg = `Abrar Math Coaching Result (${exam.title} - ${exam.subject || 'Higher Mathematics'}): ${s.name} (${s.id}) scored ${total}/${maxTotal}${partStr}.${rankStr}${highStr}`;
+    const msg = isScoreAbsent(sc)
+      ? `Abrar Math Coaching (${exam.title} - ${exam.subject || 'Higher Mathematics'}): ${s.name} (${s.id}) was ABSENT in this exam.${highStr}`
+      : `Abrar Math Coaching Result (${exam.title} - ${exam.subject || 'Higher Mathematics'}): ${s.name} (${s.id}) scored ${total}/${maxTotal}${partStr}.${rankStr}${highStr}`;
     window.open(waUrl(s.guardianWa, msg), '_blank', 'noopener,noreferrer');
   });
 
@@ -3328,7 +3401,7 @@
     const now = new Date();
     const curYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
     const already = state.config && state.config.lastRolloverMonth === curYm;
-    const cycleSet = { cycle_8: true, cycle_10: true, cycle_12: true };
+    const cycleSet = { cycle_8: true, cycle_10: true, cycle_12: true, exam_only: true };
     const monthlyStudents = state.students.filter(s => !cycleSet[s.billingType]);
     const cycleStudents = state.students.filter(s => !!cycleSet[s.billingType]);
     const sumEl = document.getElementById('rollover-summary');
@@ -3341,7 +3414,7 @@
         <p>Start billing for <strong class="text-amber-300">${esc(curYm)}</strong>?</p>
         <ul class="list-disc pl-4 space-y-1">
           <li><strong>${monthlyStudents.length}</strong> monthly student(s) will carry remaining Due into <strong>Prev Due</strong> (any Advance credit carries into <strong>Paid</strong>), reset Fine &amp; old Manual Charges, and add the new month&apos;s Tuition Fee.</li>
-          <li><strong>${cycleStudents.length}</strong> By-Day / Cycle student(s) will remain <strong>untouched</strong>.</li>
+          <li><strong>${cycleStudents.length}</strong> By-Day / Cycle &amp; Exam Batch student(s) will remain <strong>untouched</strong>.</li>
         </ul>`;
       confirmBtn.classList.remove('hidden');
     }
@@ -3357,7 +3430,7 @@
       document.getElementById('modal-rollover').classList.add('hidden');
       return;
     }
-    const cycleSet = { cycle_8: true, cycle_10: true, cycle_12: true };
+    const cycleSet = { cycle_8: true, cycle_10: true, cycle_12: true, exam_only: true };
     let rolled = 0;
     state.students.forEach(s => {
       if (cycleSet[s.billingType]) return;
@@ -3378,6 +3451,61 @@
 
   const resultPdfBtn = document.getElementById('btn-result-pdf');
   if (resultPdfBtn) resultPdfBtn.addEventListener('click', showExamResultPdf);
+
+  const admBillEl = document.getElementById('adm-billing');
+  if (admBillEl) admBillEl.addEventListener('change', () => {
+    const feeEl = document.getElementById('adm-fee');
+    if (admBillEl.value === 'exam_only' && feeEl) feeEl.value = 0;
+  });
+
+  const chargeExamFeeBtn = document.getElementById('btn-charge-exam-fee');
+  if (chargeExamFeeBtn) chargeExamFeeBtn.addEventListener('click', () => {
+    const sel = document.getElementById('select-exam-marks');
+    const exam = state.exams.find(e => e.id === ((sel && sel.value) || ''));
+    if (!exam) { showToast('Select an exam first'); return; }
+    const candidates = filteredStudents().filter(s => s.billingType === 'exam_only' && examsForStudent(s).some(e => e.id === exam.id));
+    const infoEl = document.getElementById('exam-fee-info');
+    if (!candidates.length) {
+      infoEl.innerHTML = '<p class="text-amber-300 font-bold">No Exam Batch students found in the current filter for "' + esc(exam.title) + '".</p><p class="muted">Edit a student and set Billing Schedule to <strong>Exam Batch (Per Exam)</strong> first.</p>';
+      document.getElementById('btn-confirm-exam-fee').classList.add('hidden');
+    } else {
+      infoEl.innerHTML = '<p>Found <strong class="text-amber-300">' + candidates.length + '</strong> Exam Batch student(s) in this exam/slot (<strong>' + esc(exam.title) + '</strong>).</p>';
+      document.getElementById('ef-title').value = 'Exam Fee — ' + exam.title;
+      document.getElementById('btn-confirm-exam-fee').classList.remove('hidden');
+    }
+    document.getElementById('modal-exam-fee').classList.remove('hidden');
+  });
+
+  const confirmExamFeeBtn = document.getElementById('btn-confirm-exam-fee');
+  if (confirmExamFeeBtn) confirmExamFeeBtn.addEventListener('click', () => {
+    const sel = document.getElementById('select-exam-marks');
+    const exam = state.exams.find(e => e.id === ((sel && sel.value) || ''));
+    if (!exam) return;
+    const title = (document.getElementById('ef-title').value || '').trim() || ('Exam Fee — ' + exam.title);
+    const amount = Number(document.getElementById('ef-amount').value) || 0;
+    const skipAbsent = !!(document.getElementById('ef-skip-absent') && document.getElementById('ef-skip-absent').checked);
+    if (amount <= 0) { showToast('Enter a valid amount'); return; }
+    const targets = filteredStudents().filter(s => {
+      if (s.billingType !== 'exam_only') return false;
+      if (!examsForStudent(s).some(e => e.id === exam.id)) return false;
+      if (skipAbsent && isScoreAbsent((exam.scores || {})[s.id])) return false;
+      // Avoid charging twice for the same title
+      if ((s.manualCharges || []).some(c => String(c.title).trim().toLowerCase() === title.toLowerCase())) return false;
+      return true;
+    });
+    if (!targets.length) { showToast('All eligible Exam Batch students are already charged or absent'); document.getElementById('modal-exam-fee').classList.add('hidden'); return; }
+    const items = targets.map(s => {
+      const cid = 'CHG-' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+      s.manualCharges = s.manualCharges || [];
+      s.manualCharges.push({ chargeId: cid, title, amount });
+      return { chargeId: cid, studentId: s.id };
+    });
+    saveState();
+    pushToSheet({ action: 'addBatchCharge', title, amount, items });
+    document.getElementById('modal-exam-fee').classList.add('hidden');
+    renderAll();
+    showToast('Added ' + amount + ' BDT exam fee to ' + items.length + ' Exam Batch student(s)');
+  });
 
   const admitBtn = document.getElementById('btn-admit-cards');
   if (admitBtn) admitBtn.addEventListener('click', () => {
