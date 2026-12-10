@@ -76,10 +76,10 @@
   .amc-pdf-stage .amc-a4-sheet.layout-3 { grid-template-columns: 1fr !important; grid-template-rows: repeat(3, 1fr) !important; }
   .amc-pdf-stage .amc-a4-sheet.layout-4 { grid-template-columns: 1fr !important; grid-template-rows: repeat(4, 1fr) !important; }
 
-  @page { size: A4 portrait; margin: 7mm; }
+  @page { size: A4 portrait; margin: 7mm; background: #ffffff; }
   @media print {
     .no-print { display: none !important; }
-    body { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+    html, html.dark, body, html.dark body { background: #ffffff !important; background-color: #ffffff !important; color: #0f172a !important; padding: 0 !important; margin: 0 !important; }
     #modal-print { position: static !important; inset: auto !important; background: #fff !important; padding: 0 !important; margin: 0 !important; display: block !important; }
     #modal-print > div { max-width: none !important; max-height: none !important; overflow: visible !important; border: none !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; }
     #print-sheet { display: block !important; box-shadow: none !important; border: none !important; margin: 0 !important; padding: 16px !important; }
