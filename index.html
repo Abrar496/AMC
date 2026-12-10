@@ -2252,7 +2252,7 @@
         const wideHdr = `<div style="flex:1;min-width:0;text-align:${qrLeft ? 'right' : 'left'};">
           <div style="display:flex;align-items:center;justify-content:${qrLeft ? 'flex-end' : 'space-between'};gap:8px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;">
             <div style="display:flex;align-items:center;gap:6px;">
-              <span style="background:#0f172a;color:#fff;font-weight:900;font-size:${compact ? '8.5px' : '9.5px'};padding:1px 6px;border-radius:4px;">AMC</span>
+              <span style="background:#0f172a;color:#ffffff !important;font-weight:900;font-size:${compact ? '8.5px' : '9.5px'};padding:1px 6px;border-radius:4px;-webkit-text-fill-color:#ffffff;">AMC</span>
               <span style="font-weight:900;font-size:${compact ? '13.5px' : '15.5px'};color:#020617;white-space:nowrap;">Abrar Math Coaching</span>
             </div>
             <span style="background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;border-radius:4px;padding:1px 7px;font-size:${compact ? '8px' : '9px'};font-weight:900;text-transform:uppercase;white-space:nowrap;">Exam Admit Card</span>
@@ -2616,7 +2616,20 @@
     document.getElementById('student-view').classList.remove('hidden');
     document.getElementById('btn-logout').classList.remove('hidden');
     document.getElementById('student-portal-select').value = '';
+    if (pendingQrStudentId) {
+      const targetStu = mine.find(x => String(x.id).toUpperCase() === pendingQrStudentId.toUpperCase());
+      if (targetStu) {
+        renderStudentView();
+        document.getElementById('student-portal-select').value = targetStu.id;
+      }
+    }
     renderStudentView();
+    if (pendingQrView === 'marks') {
+      const marksSec = document.getElementById('student-marks-list');
+      if (marksSec) setTimeout(() => marksSec.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+      pendingQrView = '';
+    }
+    pendingQrStudentId = '';
     syncAlarmsFor(mine);
   });
 
@@ -3546,12 +3559,18 @@
   });
 
   // Support scanning Student Marks QR (?view=marks&studentId=AMC-...)
+  let pendingQrStudentId = '';
+  let pendingQrView = '';
   try {
     const qp = new URLSearchParams(window.location.search);
-    const qrSid = qp.get('studentId');
+    const qrSid = (qp.get('studentId') || '').trim();
     if (qrSid) {
-      const sidInp = document.getElementById('stu-login-id');
+      pendingQrStudentId = qrSid;
+      pendingQrView = (qp.get('view') || '').trim().toLowerCase();
+      const sidInp = document.getElementById('login-student-id');
       if (sidInp) sidInp.value = qrSid;
+      const gInp = document.getElementById('login-guardian-wa');
+      if (gInp) setTimeout(() => gInp.focus(), 150);
       showToast('Enter Guardian WhatsApp to view marks for ' + qrSid);
     }
   } catch (_) {}
