@@ -1997,9 +1997,9 @@
     const allHomeTuition = list.every(s => s.branch === 'Home Tuition');
     const dtText = exam.dateTime ? String(exam.dateTime).replace('T', ' ') : 'TBA';
     const partsHead = [
-      rk.showCq ? `<th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">CQ (${Number(exam.cqMax) || 0})</th>` : '',
-      rk.showMcq ? `<th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">MCQ (${Number(exam.mcqMax) || 0})</th>` : '',
-      rk.showPrac ? `<th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:center;">Prac (${Number(exam.pracMax) || 0})</th>` : ''
+      rk.showCq ? `<th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:center;font-weight:800;">CQ (${Number(exam.cqMax) || 0})</th>` : '',
+      rk.showMcq ? `<th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:center;font-weight:800;">MCQ (${Number(exam.mcqMax) || 0})</th>` : '',
+      rk.showPrac ? `<th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:center;font-weight:800;">Prac (${Number(exam.pracMax) || 0})</th>` : ''
     ].join('');
 
     const bodyRows = rk.rows.map(r => {
@@ -2039,13 +2039,13 @@
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:11px;">
           <thead>
-            <tr style="background:#0f172a;color:#ffffff;">
-              <th style="border:1px solid #334155;padding:6px 8px;text-align:center;width:54px;">Rank</th>
-              <th style="border:1px solid #334155;padding:6px 8px;text-align:left;">Student Name &amp; ID</th>
-              <th style="border:1px solid #334155;padding:6px 8px;text-align:left;">Batch / Slot</th>
+            <tr style="background:#e2e8f0 !important;color:#0f172a !important;">
+              <th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:center;width:54px;font-weight:800;">Rank</th>
+              <th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:left;font-weight:800;">Student Name &amp; ID</th>
+              <th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:left;font-weight:800;">Batch / Slot</th>
               ${partsHead}
-              <th style="border:1px solid #334155;padding:6px 8px;text-align:center;">Total</th>
-              <th style="border:1px solid #334155;padding:6px 8px;text-align:center;width:52px;">%</th>
+              <th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:center;font-weight:800;">Total</th>
+              <th style="border:1px solid #94a3b8;background:#e2e8f0 !important;color:#0f172a !important;padding:6px 8px;text-align:center;width:52px;font-weight:800;">%</th>
             </tr>
           </thead>
           <tbody>${bodyRows}</tbody>
