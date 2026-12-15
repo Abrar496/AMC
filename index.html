@@ -1310,6 +1310,70 @@
   }
 
   /* ---------- server link, teacher session, offline outbox ---------- */
+  const PAPER_CHAPTERS = {
+    'Higher Math 1st Paper': [
+      'Ch 1: Matrices & Determinants',
+      'Ch 2: Vectors',
+      'Ch 3: Straight Lines',
+      'Ch 4: Circles',
+      'Ch 5: Permutations & Combinations',
+      'Ch 6: Trigonometric Ratios',
+      'Ch 7: Trigonometric Ratios of Associated Angles',
+      'Ch 8: Functions & Graphs',
+      'Ch 9: Differentiation',
+      'Ch 10: Integration'
+    ],
+    'Higher Math 2nd Paper': [
+      'Ch 1: Real Numbers & Inequalities',
+      'Ch 2: Linear Programming',
+      'Ch 3: Complex Numbers',
+      'Ch 4: Polynomials & Polynomial Equations',
+      'Ch 5: Binomial Expansion',
+      'Ch 6: Conics',
+      'Ch 7: Inverse Trigonometric Functions & Equations',
+      'Ch 8: Statics',
+      'Ch 9: Motion of a Particle in a Plane',
+      'Ch 10: Measures of Dispersion & Probability'
+    ],
+    'General Math': [
+      'Ch 1: Real Numbers',
+      'Ch 2: Sets & Functions',
+      'Ch 3: Algebraic Expressions',
+      'Ch 4: Exponents & Logarithms',
+      'Ch 7: Practical Geometry',
+      'Ch 8: Circle',
+      'Ch 9: Trigonometric Ratio',
+      'Ch 10: Distance & Elevation',
+      'Ch 11: Algebraic Ratio & Proportion',
+      'Ch 13: Finite Series',
+      'Ch 16: Mensuration',
+      'Ch 17: Statistics'
+    ],
+    'SSC Higher Math': [
+      'Ch 1: Set & Function',
+      'Ch 2: Algebraic Expression',
+      'Ch 3: Geometry',
+      'Ch 5: Equations',
+      'Ch 7: Infinite Series',
+      'Ch 8: Trigonometry',
+      'Ch 9: Exponential & Logarithmic Functions',
+      'Ch 10: Binomial Expansion',
+      'Ch 11: Coordinate Geometry',
+      'Ch 12: Planar Vector',
+      'Ch 13: Solid Geometry',
+      'Ch 14: Probability'
+    ],
+    'Model Test / Board': [
+      'Full Syllabus Model Test',
+      'Board CQ Question Bank',
+      'Board MCQ Suggestion',
+      'Formula Revision Sheet'
+    ]
+  };
+
+  let pendingMatPdfFile = null;
+  let activeStuMatCat = 'ALL';
+
   let sessionToken = '';
   let teacherMobile = '';
   let flushing = false;
@@ -4142,69 +4206,6 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
   /* ========================================================================
      STUDY MATERIALS (PDF UPLOAD TO DRIVE + YOUTUBE PLAYER + PAPER/CHAPTER)
      ======================================================================== */
-  const PAPER_CHAPTERS = {
-    'Higher Math 1st Paper': [
-      'Ch 1: Matrices & Determinants',
-      'Ch 2: Vectors',
-      'Ch 3: Straight Lines',
-      'Ch 4: Circles',
-      'Ch 5: Permutations & Combinations',
-      'Ch 6: Trigonometric Ratios',
-      'Ch 7: Trigonometric Ratios of Associated Angles',
-      'Ch 8: Functions & Graphs',
-      'Ch 9: Differentiation',
-      'Ch 10: Integration'
-    ],
-    'Higher Math 2nd Paper': [
-      'Ch 1: Real Numbers & Inequalities',
-      'Ch 2: Linear Programming',
-      'Ch 3: Complex Numbers',
-      'Ch 4: Polynomials & Polynomial Equations',
-      'Ch 5: Binomial Expansion',
-      'Ch 6: Conics',
-      'Ch 7: Inverse Trigonometric Functions & Equations',
-      'Ch 8: Statics',
-      'Ch 9: Motion of a Particle in a Plane',
-      'Ch 10: Measures of Dispersion & Probability'
-    ],
-    'General Math': [
-      'Ch 1: Real Numbers',
-      'Ch 2: Sets & Functions',
-      'Ch 3: Algebraic Expressions',
-      'Ch 4: Exponents & Logarithms',
-      'Ch 7: Practical Geometry',
-      'Ch 8: Circle',
-      'Ch 9: Trigonometric Ratio',
-      'Ch 10: Distance & Elevation',
-      'Ch 11: Algebraic Ratio & Proportion',
-      'Ch 13: Finite Series',
-      'Ch 16: Mensuration',
-      'Ch 17: Statistics'
-    ],
-    'SSC Higher Math': [
-      'Ch 1: Set & Function',
-      'Ch 2: Algebraic Expression',
-      'Ch 3: Geometry',
-      'Ch 5: Equations',
-      'Ch 7: Infinite Series',
-      'Ch 8: Trigonometry',
-      'Ch 9: Exponential & Logarithmic Functions',
-      'Ch 10: Binomial Expansion',
-      'Ch 11: Coordinate Geometry',
-      'Ch 12: Planar Vector',
-      'Ch 13: Solid Geometry',
-      'Ch 14: Probability'
-    ],
-    'Model Test / Board': [
-      'Full Syllabus Model Test',
-      'Board CQ Question Bank',
-      'Board MCQ Suggestion',
-      'Formula Revision Sheet'
-    ]
-  };
-
-  let pendingMatPdfFile = null;
-  let activeStuMatCat = 'ALL';
 
   function updateMaterialChapterSuggestions() {
     const paperEl = document.getElementById('mat-paper');
