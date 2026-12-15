@@ -126,7 +126,7 @@
 </header>
 
 <!-- AUTO INSTALL APP BANNER -->
-<div id="install-app-banner" class="no-print bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-4 py-2 text-xs">
+<div id="install-app-banner" class="no-print hidden bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-4 py-2 text-xs">
   <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
     <span class="font-medium truncate">Install <strong>Abrar Math Coaching</strong> Android App for 12h exam alarms</span>
     <div class="flex items-center gap-1.5 shrink-0">
@@ -3899,7 +3899,7 @@
   } catch (_) {}
 
   // Auto-resume saved Teacher or Student/Guardian session instantly on open + silently sync notices/alarms
-  (function autoResumeSavedSession() {
+  (function autoResumeSavedSession() { try {
     if (pendingQrStudentId) return; // Let QR scan flow handle login
     const saved = loadAutoSession();
     if (!saved) return;
@@ -3940,10 +3940,22 @@
           }).catch(() => {});
       }
     }
-  })();
+  } catch (err) { console.error('autoResumeSavedSession error:', err); } })();
 
-  if (typeof CoachingBridge !== 'undefined') document.getElementById('install-app-banner').classList.add('hidden');
-  document.getElementById('btn-dismiss-install').addEventListener('click', () => document.getElementById('install-app-banner').classList.add('hidden'));
+  (function initInstallBanner() {
+    const banner = document.getElementById('install-app-banner');
+    if (!banner) return;
+    const isAndroidApp = (typeof CoachingBridge !== 'undefined') || location.hostname === 'app-assets.androidplatform.net' || /; wv\)/i.test(navigator.userAgent || '');
+    const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    let dismissed = false;
+    try { dismissed = localStorage.getItem('amc_hide_install_banner') === '1'; } catch (_) {}
+    if (!isAndroidApp && !isStandalone && !dismissed) banner.classList.remove('hidden');
+    const disBtn = document.getElementById('btn-dismiss-install');
+    if (disBtn) disBtn.addEventListener('click', () => {
+      banner.classList.add('hidden');
+      try { localStorage.setItem('amc_hide_install_banner', '1'); } catch (_) {}
+    });
+  })();
   document.getElementById('btn-install-app').addEventListener('click', () => document.getElementById('modal-install').classList.remove('hidden'));
   document.getElementById('btn-open-settings').addEventListener('click', () => { renderSettingsModal(); document.getElementById('modal-settings').classList.remove('hidden'); });
 
