@@ -1595,6 +1595,9 @@
   async function syncTeacherFromSheet() {
     if (!scriptUrl()) return;
     if (!sessionToken) { showToast('Offline mode — log in online to sync'); return; }
+    const syncBtn = document.getElementById('btn-sync-sheet');
+    if (syncBtn) { syncBtn.textContent = 'Syncing…'; syncBtn.disabled = true; syncBtn.classList.add('opacity-70'); }
+    try {
     await flushOutbox();
     if (state.outbox.length) { showToast(state.outbox.length + ' change(s) still waiting to upload — not overwriting them'); return; }
     try {
@@ -1614,6 +1617,9 @@
       }
     } catch (e) {
       showToast('Using offline data');
+    }
+    } finally {
+      if (syncBtn) { syncBtn.disabled = false; syncBtn.classList.remove('opacity-70'); updateSyncBadge(); }
     }
   }
 
@@ -2913,19 +2919,36 @@
     const pass = document.getElementById('login-teacher-pass').value;
     if (!mob || !pass) { showToast('Enter mobile and password'); return; }
 
-    // Instant login if credentials already verified locally on this phone — sync online in background!
+    const applyLoginSync = (d) => {
+      if (!d || !Array.isArray(d.students)) return false;
+      const copy = Object.assign({}, d);
+      if (!copy.students.length && state.students.length) delete copy.students;
+      if (Array.isArray(copy.exams) && !copy.exams.length && state.exams.length) delete copy.exams;
+      applySheetPayload(copy, { replaceAll: true });
+      saveState();
+      renderAll();
+      return true;
+    };
+
+    // Instant login if credentials already verified locally on this phone — sync online in ONE background request!
     const localOk = await verifyLocalLogin(mob, pass);
     if (localOk) {
       openTeacherDashboardUI(mob);
       if (scriptUrl()) {
         showToast('Signed in! Syncing in background…');
-        apiPost({ action: 'teacherLogin', mobile: mob, password: pass, deviceKey: deviceKey() })
+        apiPost({ action: 'teacherLogin', mobile: mob, password: pass, deviceKey: deviceKey(), includeSync: !(state.outbox && state.outbox.length) })
           .then(async d => {
             if (d && d.ok) {
               sessionToken = d.token;
               saveAutoSession({ role: 'teacher', mobile: mob, token: d.token, savedAt: Date.now() });
-              await flushOutbox();
-              syncTeacherFromSheet();
+              if (state.outbox && state.outbox.length) {
+                await flushOutbox();
+                syncTeacherFromSheet();
+              } else if (applyLoginSync(d)) {
+                showToast('Synced: ' + state.pendingAdmissions.length + ' pending, ' + state.students.length + ' students');
+              } else {
+                syncTeacherFromSheet();
+              }
             } else if (d && d.error) {
               showToast(d.error);
             }
@@ -2936,10 +2959,12 @@
     }
 
     if (!scriptUrl()) { showToast('Set the admission/sync link first'); return; }
+    let loginData = null;
     try {
-      showToast('Signing in…');
-      const d = await apiPost({ action: 'teacherLogin', mobile: mob, password: pass, deviceKey: deviceKey() });
+      showToast('Signing in & syncing…');
+      const d = await apiPost({ action: 'teacherLogin', mobile: mob, password: pass, deviceKey: deviceKey(), includeSync: true });
       if (d && d.ok) {
+        loginData = d;
         sessionToken = d.token;
         await rememberLocalLogin(mob, pass);
         saveAutoSession({ role: 'teacher', mobile: mob, token: d.token, savedAt: Date.now() });
@@ -2951,8 +2976,14 @@
       showToast('No connection. First login on this phone needs internet.');
       return;
     }
-    openTeacherDashboardUI(mob);
-    if (sessionToken) { await flushOutbox(); syncTeacherFromSheet(); }
+    if (loginData && !(state.outbox && state.outbox.length) && Array.isArray(loginData.students)) {
+      applyLoginSync(loginData);
+      openTeacherDashboardUI(mob);
+      showToast('Synced: ' + state.pendingAdmissions.length + ' pending, ' + state.students.length + ' students');
+    } else {
+      openTeacherDashboardUI(mob);
+      if (sessionToken) { await flushOutbox(); syncTeacherFromSheet(); }
+    }
   });
 
   document.getElementById('btn-logout').addEventListener('click', () => {
