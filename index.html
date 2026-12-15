@@ -439,6 +439,7 @@
           <p class="text-[11px] muted">Upload PDFs directly to Google Drive &amp; attach YouTube lectures by Paper &amp; Chapter</p>
         </div>
         <div class="flex items-center gap-2">
+          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22</span>
           <span id="mat-total-badge" class="mono text-[10px] bg-cyan-500/20 text-cyan-300 px-2.5 py-1 rounded-full font-bold">0 items</span>
           <button id="btn-toggle-mat-form" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold">+ Add Material</button>
         </div>
@@ -637,13 +638,13 @@
     <div id="student-notices-list" class="space-y-2"></div>
   </section>
 
-  <section id="student-materials-section" class="surface border border-indigo-500/30 rounded-2xl p-4 space-y-3">
+  <section id="student-materials-section" class="surface border border-cyan-500/30 rounded-2xl p-4 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h2 class="text-sm font-bold text-indigo-400">&#128218; Study Materials &mdash; Notes, Q&amp;A &amp; Videos</h2>
+        <h2 class="text-sm font-bold text-cyan-400">&#128218; Study Materials &mdash; Notes, Q&amp;A &amp; Videos</h2>
         <p class="text-[11px] muted">Filter by Paper, Chapter, or Type</p>
       </div>
-      <span id="stu-mat-count" class="mono text-[10px] bg-indigo-500/20 text-indigo-300 px-2.5 py-0.5 rounded-full font-bold">0 items</span>
+      <span id="stu-mat-count" class="mono text-[10px] bg-cyan-500/20 text-cyan-300 px-2.5 py-0.5 rounded-full font-bold">0 items</span>
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
       <input id="stu-mat-search" type="search" placeholder="Search topic or title..." class="inp border rounded-xl px-3 py-1.5">
@@ -655,7 +656,7 @@
       </select>
     </div>
     <div id="stu-mat-cat-chips" class="flex flex-wrap gap-1.5 text-[11px]">
-      <button type="button" data-stu-cat="ALL" class="stu-mat-chip px-2.5 py-1 rounded-full bg-indigo-500 text-white font-bold">All</button>
+      <button type="button" data-stu-cat="ALL" class="stu-mat-chip px-2.5 py-1 rounded-full bg-cyan-500 text-slate-950 font-bold">All</button>
       <button type="button" data-stu-cat="Lecture Note" class="stu-mat-chip px-2.5 py-1 rounded-full surface-2 border muted font-semibold">Notes</button>
       <button type="button" data-stu-cat="Question Paper" class="stu-mat-chip px-2.5 py-1 rounded-full surface-2 border muted font-semibold">Questions</button>
       <button type="button" data-stu-cat="Answer Key" class="stu-mat-chip px-2.5 py-1 rounded-full surface-2 border muted font-semibold">Answers</button>
@@ -690,7 +691,7 @@
 </main>
 
 <!-- MODAL: IN-APP YOUTUBE VIDEO PLAYER -->
-<div id="modal-video-player" class="no-print hidden fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3">
+<div id="modal-video-player" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
   <div class="surface border rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl">
     <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/40">
       <div class="min-w-0">
@@ -4201,8 +4202,6 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     showToast('Notice removed');
   });
 
-})();
-
   /* ========================================================================
      STUDY MATERIALS (PDF UPLOAD TO DRIVE + YOUTUBE PLAYER + PAPER/CHAPTER)
      ======================================================================== */
@@ -4238,7 +4237,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     if (c === 'Question Paper') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300">QUESTION</span>';
     if (c === 'Answer Key') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">ANSWER KEY</span>';
     if (c === 'YouTube Class') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300">VIDEO CLASS</span>';
-    if (c === 'Note + Video') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/20 text-indigo-300">NOTE + VIDEO</span>';
+    if (c === 'Note + Video') return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300">NOTE + VIDEO</span>';
     return '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300">LECTURE NOTE</span>';
   }
 
@@ -4286,7 +4285,11 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     document.getElementById('btn-mat-save').textContent = 'Save & Publish Material';
     document.getElementById('btn-mat-save').disabled = false;
     updateMaterialChapterSuggestions();
-    if (hideForm) form.classList.add('hidden');
+    if (hideForm) {
+      form.classList.add('hidden');
+      const tb = document.getElementById('btn-toggle-mat-form');
+      if (tb) tb.textContent = '+ Add Material';
+    }
   }
 
   function groupMaterialsByPaperChapter(items) {
@@ -4443,7 +4446,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       return `
         <div class="space-y-2.5">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold text-indigo-300">&#128216; ${esc(paper)}</span>
+            <span class="text-xs font-extrabold text-cyan-300">&#128216; ${esc(paper)}</span>
             <span class="flex-1 h-px bg-slate-700/50"></span>
           </div>
           ${Object.keys(chMap).map(ch => `
@@ -4479,10 +4482,13 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
         if (hidden) {
           resetMaterialForm(false);
           form.classList.remove('hidden');
-          syncSlotDropdowns();
-          updateMaterialChapterSuggestions();
+          try { syncSlotDropdowns(); } catch (_) {}
+          try { updateMaterialChapterSuggestions(); } catch (_) {}
+          toggleBtn.textContent = 'Close Form';
+          try { form.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
         } else {
           resetMaterialForm(true);
+          toggleBtn.textContent = '+ Add Material';
         }
       });
     }
@@ -4644,7 +4650,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
         document.querySelectorAll('.stu-mat-chip').forEach(b => {
           const active = b.dataset.stuCat === activeStuMatCat;
           b.className = active
-            ? 'stu-mat-chip px-2.5 py-1 rounded-full bg-indigo-500 text-white font-bold'
+            ? 'stu-mat-chip px-2.5 py-1 rounded-full bg-cyan-500 text-slate-950 font-bold'
             : 'stu-mat-chip px-2.5 py-1 rounded-full surface-2 border muted font-semibold';
         });
         renderStudentView();
@@ -4728,6 +4734,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     });
   })();
 
+})();
 </script>
 </body>
 </html>
