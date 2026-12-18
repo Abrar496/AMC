@@ -438,9 +438,10 @@
           <h2 class="text-sm font-bold text-white-adapt">Study Materials &mdash; Notes, Q&amp;A &amp; Videos</h2>
           <p class="text-[11px] muted">Upload PDFs directly to Google Drive &amp; attach YouTube lectures by Paper &amp; Chapter</p>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22.1</span>
           <span id="mat-total-badge" class="mono text-[10px] bg-cyan-500/20 text-cyan-300 px-2.5 py-1 rounded-full font-bold">0 items</span>
+          <button id="btn-refresh-mat-counts" type="button" class="px-2.5 py-1.5 rounded-xl surface-2 border text-xs font-semibold text-emerald-300" title="Refresh live download counts">&#8635; Counts</button>
           <button id="btn-toggle-mat-form" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold">+ Add Material</button>
         </div>
       </div>
@@ -705,6 +706,32 @@
     </div>
     <div class="relative w-full bg-black" style="padding-top:56.25%;">
       <iframe id="vid-modal-iframe" class="absolute inset-0 w-full h-full" src="" title="YouTube Lecture Player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: STUDY MATERIAL DOWNLOAD TRACKER (WHO DOWNLOADED) -->
+<div id="modal-mat-downloads" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+  <div class="surface border rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="flex items-start justify-between gap-2 px-4 py-3 border-b border-slate-700/40">
+      <div class="min-w-0">
+        <h3 id="mat-dl-title" class="text-sm font-bold text-white-adapt truncate">Download Tracker</h3>
+        <p id="mat-dl-sub" class="text-[11px] muted truncate"></p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-refresh-mat-dl" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">&#8635; Refresh</button>
+        <button data-close="modal-mat-downloads" type="button" class="muted text-xl font-bold px-1.5">&times;</button>
+      </div>
+    </div>
+    <div class="p-4 space-y-3 overflow-y-auto flex-1">
+      <div id="mat-dl-kpis" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="tab-mat-dl-done" type="button" class="flex-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950">Downloaded (0)</button>
+        <button id="tab-mat-dl-pending" type="button" class="flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold surface-2 border muted">Not Yet (0)</button>
+      </div>
+      <input id="mat-dl-search" type="search" placeholder="Search student name or ID..." class="inp w-full border rounded-xl px-3 py-1.5 text-xs">
+      <div id="mat-dl-list" class="space-y-2"></div>
     </div>
   </div>
 </div>
@@ -1195,6 +1222,8 @@
     students: [],
     notices: [],
     materials: [],
+    materialDownloads: [],
+    myMaterialDownloads: [],
     exams: [],
     outbox: [],
     localAuth: null
@@ -1251,6 +1280,9 @@
     st.pendingAdmissions = st.pendingAdmissions || [];
     st.outbox = st.outbox || [];
     st.notices = st.notices || [];
+    st.materials = st.materials || [];
+    st.materialDownloads = st.materialDownloads || [];
+    st.myMaterialDownloads = st.myMaterialDownloads || [];
     return st;
   }
 
@@ -1374,6 +1406,8 @@
 
   let pendingMatPdfFile = null;
   let activeStuMatCat = 'ALL';
+  let activeMatDownloadsId = '';
+  let activeMatDownloadsTab = 'done';
 
   let sessionToken = '';
   let teacherMobile = '';
@@ -1654,6 +1688,12 @@
     if (Array.isArray(data.materials) && (data.materials.length || full)) {
       state.materials = data.materials.map(m => Object.assign({}, m, { id: m.materialId || m.id }))
         .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    }
+    if (Array.isArray(data.materialDownloads)) {
+      state.materialDownloads = data.materialDownloads.map(d => Object.assign({}, d, { downloadCount: Number(d.downloadCount) || 1 }));
+    }
+    if (Array.isArray(data.myMaterialDownloads)) {
+      state.myMaterialDownloads = data.myMaterialDownloads.map(d => Object.assign({}, d, { downloadCount: Number(d.downloadCount) || 1 }));
     }
   }
 
@@ -4110,10 +4150,10 @@
   });
 
   window.handleAndroidBack = function() {
-    const modals = ['modal-print', 'modal-stu-register', 'modal-admission', 'modal-pending', 'modal-qr', 'modal-batch-charge', 'modal-charge', 'modal-pay', 'modal-settings', 'modal-install', 'modal-change-pass', 'modal-delete-stu', 'modal-delete-exam'];
+    const modals = ['modal-video-player', 'modal-mat-downloads', 'modal-print', 'modal-stu-register', 'modal-admission', 'modal-pending', 'modal-qr', 'modal-batch-charge', 'modal-charge', 'modal-pay', 'modal-settings', 'modal-install', 'modal-change-pass', 'modal-delete-stu', 'modal-delete-exam'];
     for (let i = 0; i < modals.length; i++) {
       const m = document.getElementById(modals[i]);
-      if (m && !m.classList.contains('hidden')) { m.classList.add('hidden'); return 'handled'; }
+      if (m && !m.classList.contains('hidden')) { if (modals[i] === 'modal-video-player' && typeof closeVideoModal === 'function') closeVideoModal(); else m.classList.add('hidden'); return 'handled'; }
     }
     if (!document.getElementById('teacher-view').classList.contains('hidden') && activeTab !== 'home') {
       switchTeacherTab('home');
@@ -4304,13 +4344,234 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     return groups;
   }
 
-  function renderMaterialCardHtml(m, isTeacher) {
+  function formatDownloadTime(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).replace('T', ' ').slice(0, 16);
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    let h = d.getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return d.getDate() + ' ' + months[d.getMonth()] + ', ' + h + ':' + pad2(d.getMinutes()) + ' ' + ampm;
+  }
+
+  function getMaterialDownloadStats(m) {
+    const stuMap = {};
+    (state.students || []).forEach(s => { stuMap[String(s.id)] = s; });
+    const targetStudents = (state.students || []).filter(s => materialForStudent(m, s));
+    const byStu = {};
+    (state.materialDownloads || []).forEach(d => {
+      if (String(d.materialId) !== String(m.id)) return;
+      const sid = String(d.studentId || '');
+      if (!sid) return;
+      const stu = stuMap[sid];
+      const cnt = Number(d.downloadCount) || 1;
+      const prev = byStu[sid];
+      if (!prev) {
+        byStu[sid] = {
+          studentId: sid,
+          studentName: (stu && stu.name) || d.studentName || sid,
+          classYear: (stu && stu.classYear) || d.classYear || '',
+          branch: (stu && stu.branch) || d.branch || '',
+          slot: (stu && stu.slot) || d.slot || '',
+          actionType: d.actionType || 'PDF',
+          downloadCount: cnt,
+          firstAt: d.firstAt || d.lastAt || '',
+          lastAt: d.lastAt || d.firstAt || ''
+        };
+      } else {
+        prev.downloadCount += cnt;
+        if (d.actionType && d.actionType !== prev.actionType) prev.actionType = 'PDF + Video';
+        if (String(d.lastAt || '') > String(prev.lastAt || '')) prev.lastAt = d.lastAt;
+      }
+    });
+    const downloadedRows = Object.values(byStu).sort((a, b) => String(b.lastAt || '').localeCompare(String(a.lastAt || '')));
+    const pendingStudents = targetStudents.filter(s => !byStu[String(s.id)]).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    const uniqueCount = downloadedRows.length;
+    const targetCount = targetStudents.length;
+    const totalOpens = downloadedRows.reduce((sum, r) => sum + (Number(r.downloadCount) || 1), 0);
+    const pct = targetCount ? Math.min(100, Math.round((uniqueCount / targetCount) * 100)) : 0;
+    return { uniqueCount, targetCount, totalOpens, pct, downloadedRows, pendingStudents };
+  }
+
+  function trackStudentMaterialOpen(materialId, actionType) {
+    if (!viewerPhone || !materialId) return;
+    const sel = document.getElementById('student-portal-select');
+    const vs = viewStudents();
+    const stu = vs.find(x => x.id === (sel ? sel.value : '')) || vs[0];
+    if (!stu) return;
+    const act = String(actionType || 'PDF').toUpperCase() === 'VIDEO' ? 'Video' : 'PDF';
+    const now = new Date().toISOString();
+    state.myMaterialDownloads = state.myMaterialDownloads || [];
+    const existing = state.myMaterialDownloads.find(d => String(d.materialId) === String(materialId) && String(d.studentId) === String(stu.id));
+    if (existing) {
+      existing.downloadCount = (Number(existing.downloadCount) || 1) + 1;
+      if (existing.actionType && existing.actionType !== act) existing.actionType = 'PDF + Video';
+      else existing.actionType = act;
+      existing.lastAt = now;
+    } else {
+      state.myMaterialDownloads.push({
+        materialId: String(materialId),
+        studentId: String(stu.id),
+        studentName: stu.name || '',
+        classYear: stu.classYear || '',
+        branch: stu.branch || '',
+        slot: stu.slot || '',
+        actionType: act,
+        downloadCount: 1,
+        firstAt: now,
+        lastAt: now
+      });
+    }
+    saveState();
+    renderStudentMaterials(stu);
+    if (scriptUrl()) {
+      apiPost({
+        action: 'logMaterialDownload',
+        materialId: String(materialId),
+        studentId: String(stu.id),
+        guardianWa: viewerPhone,
+        actionType: act
+      }, 15000).catch(() => {});
+    }
+  }
+
+  async function refreshMaterialDownloadsLive(silent) {
+    if (!scriptUrl() || !sessionToken) {
+      if (!silent) showToast('Offline mode — log in online to refresh counts');
+      return;
+    }
+    const btns = [document.getElementById('btn-refresh-mat-counts'), document.getElementById('btn-refresh-mat-dl')].filter(Boolean);
+    btns.forEach(b => { b.disabled = true; b.classList.add('opacity-60'); });
+    try {
+      const res = await apiPost({ action: 'getMaterialDownloads', token: sessionToken }, 20000);
+      if (res && res.auth) { sessionToken = ''; showToast('Session expired — please log in again'); return; }
+      if (res && res.ok && Array.isArray(res.materialDownloads)) {
+        state.materialDownloads = res.materialDownloads.map(d => Object.assign({}, d, { downloadCount: Number(d.downloadCount) || 1 }));
+        saveState();
+        renderMaterialsTab();
+        if (activeMatDownloadsId && !document.getElementById('modal-mat-downloads').classList.contains('hidden')) {
+          renderMaterialDownloadsModal();
+        }
+        if (!silent) showToast('Download counts updated');
+      } else if (!silent && res && res.error) {
+        showToast('Could not refresh: ' + res.error);
+      }
+    } catch (_) {
+      if (!silent) showToast('Offline — showing last synced counts');
+    } finally {
+      btns.forEach(b => { b.disabled = false; b.classList.remove('opacity-60'); });
+    }
+  }
+
+  function renderMaterialDownloadsModal() {
+    const m = (state.materials || []).find(x => String(x.id) === String(activeMatDownloadsId));
+    if (!m) return;
+    const st = getMaterialDownloadStats(m);
+    const audience = [m.classYear && m.classYear !== 'ALL' ? m.classYear : 'All Classes', m.branch && m.branch !== 'ALL' ? m.branch : 'All Branches', m.slot && m.slot !== 'ALL' ? m.slot : 'All Slots'].join(' • ');
+    const titleEl = document.getElementById('mat-dl-title');
+    const subEl = document.getElementById('mat-dl-sub');
+    if (titleEl) titleEl.textContent = m.title || 'Download Tracker';
+    if (subEl) subEl.textContent = (m.paper || 'General') + ' • ' + (m.chapter || 'General') + ' • ' + audience;
+
+    const kpiBox = document.getElementById('mat-dl-kpis');
+    if (kpiBox) {
+      kpiBox.innerHTML = `
+        <div class="surface-2 border rounded-xl p-2.5"><p class="text-[10px] muted">Downloaded</p><p class="mono text-base font-extrabold text-emerald-400 mt-0.5">${st.uniqueCount}</p></div>
+        <div class="surface-2 border rounded-xl p-2.5"><p class="text-[10px] muted">Not Yet</p><p class="mono text-base font-extrabold text-amber-400 mt-0.5">${st.pendingStudents.length}</p></div>
+        <div class="surface-2 border rounded-xl p-2.5"><p class="text-[10px] muted">Total Opens</p><p class="mono text-base font-extrabold text-cyan-400 mt-0.5">${st.totalOpens}</p></div>
+        <div class="surface-2 border rounded-xl p-2.5"><p class="text-[10px] muted">Reach</p><p class="mono text-base font-extrabold text-white-adapt mt-0.5">${st.pct}%</p></div>
+      `;
+    }
+
+    const doneBtn = document.getElementById('tab-mat-dl-done');
+    const pendBtn = document.getElementById('tab-mat-dl-pending');
+    if (doneBtn) {
+      doneBtn.textContent = 'Downloaded (' + st.uniqueCount + ')';
+      doneBtn.className = activeMatDownloadsTab === 'done'
+        ? 'flex-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950'
+        : 'flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold surface-2 border muted';
+    }
+    if (pendBtn) {
+      pendBtn.textContent = 'Not Yet (' + st.pendingStudents.length + ')';
+      pendBtn.className = activeMatDownloadsTab === 'pending'
+        ? 'flex-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950'
+        : 'flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold surface-2 border muted';
+    }
+
+    const q = (document.getElementById('mat-dl-search')?.value || '').trim().toLowerCase();
+    const listBox = document.getElementById('mat-dl-list');
+    if (!listBox) return;
+
+    if (activeMatDownloadsTab === 'done') {
+      const rows = st.downloadedRows.filter(r => !q || (r.studentName + ' ' + r.studentId + ' ' + r.branch + ' ' + r.slot).toLowerCase().includes(q));
+      if (!rows.length) {
+        listBox.innerHTML = `<div class="surface-2 border rounded-xl p-5 text-center text-xs muted">${st.uniqueCount ? 'No matching students found.' : 'No student has downloaded or opened this note yet. Tap <strong>&#8635; Refresh</strong> above to pull the latest counts.'}</div>`;
+        return;
+      }
+      listBox.innerHTML = rows.map(r => {
+        const typeCls = r.actionType === 'PDF + Video'
+          ? 'bg-emerald-500/20 text-emerald-300'
+          : r.actionType === 'Video'
+            ? 'bg-rose-500/20 text-rose-300'
+            : 'bg-cyan-500/20 text-cyan-300';
+        return `
+          <div class="surface-2 border rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-bold text-white-adapt truncate">${esc(r.studentName)} <span class="mono text-[10px] muted font-normal">(${esc(r.studentId)})</span></p>
+              <p class="text-[10px] muted truncate">${esc([r.classYear, r.branch, r.slot].filter(Boolean).join(' • '))}</p>
+            </div>
+            <div class="text-right shrink-0 space-y-0.5">
+              <div class="flex items-center justify-end gap-1">
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${typeCls}">${esc(r.actionType)}</span>
+                <span class="mono px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-700/60 text-slate-200">${r.downloadCount}x</span>
+              </div>
+              <p class="mono text-[10px] muted">${esc(formatDownloadTime(r.lastAt))}</p>
+            </div>
+          </div>`;
+      }).join('');
+    } else {
+      const rows = st.pendingStudents.filter(s => !q || (String(s.name || '') + ' ' + String(s.id || '') + ' ' + String(s.branch || '') + ' ' + String(s.slot || '')).toLowerCase().includes(q));
+      if (!rows.length) {
+        listBox.innerHTML = `<div class="surface-2 border rounded-xl p-5 text-center text-xs muted">${st.pendingStudents.length ? 'No matching students found.' : 'All students in this batch have already downloaded this note!'}</div>`;
+        return;
+      }
+      listBox.innerHTML = rows.map(s => {
+        const phone = normPhone(s.studentWa || s.guardianWa);
+        return `
+          <div class="surface-2 border rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <p class="font-bold text-white-adapt truncate">${esc(s.name)} <span class="mono text-[10px] muted font-normal">(${esc(s.id)})</span></p>
+              <p class="text-[10px] muted truncate">${esc([s.classYear, s.branch, s.slot].filter(Boolean).join(' • '))}</p>
+            </div>
+            ${phone ? `<button type="button" data-remind-mat-stu="${esc(s.id)}" class="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-bold">Remind WA</button>` : `<span class="text-[10px] muted shrink-0">No WA</span>`}
+          </div>`;
+      }).join('');
+    }
+  }
+
+  function openMaterialDownloadsModal(materialId) {
+    activeMatDownloadsId = String(materialId || '');
+    activeMatDownloadsTab = 'done';
+    const searchEl = document.getElementById('mat-dl-search');
+    if (searchEl) searchEl.value = '';
+    renderMaterialDownloadsModal();
+    document.getElementById('modal-mat-downloads').classList.remove('hidden');
+    if (scriptUrl() && sessionToken) refreshMaterialDownloadsLive(true);
+  }
+
+  function renderMaterialCardHtml(m, isTeacher, studentObj) {
     const pdfSafe = safeUrl(m.pdfUrl);
     const dlUrl = driveDownloadUrl(m.pdfUrl, m.pdfFileId);
     const vidSafe = safeUrl(m.videoUrl);
     const ytId = extractYouTubeId(vidSafe);
     const dateStr = m.createdAt ? String(m.createdAt).slice(0, 10) : '';
     const audience = [m.classYear && m.classYear !== 'ALL' ? m.classYear : 'All Classes', m.branch && m.branch !== 'ALL' ? m.branch : 'All Branches', m.slot && m.slot !== 'ALL' ? m.slot : 'All Slots'].join(' • ');
+    const st = isTeacher ? getMaterialDownloadStats(m) : null;
+    const myDl = (!isTeacher && studentObj)
+      ? (state.myMaterialDownloads || []).find(d => String(d.materialId) === String(m.id) && String(d.studentId) === String(studentObj.id))
+      : null;
+    const stuPdfAttr = !isTeacher ? ` data-stu-mat-pdf="${esc(m.id)}"` : '';
     return `
       <div class="surface-2 border rounded-xl p-3 space-y-2 text-xs">
         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -4318,6 +4579,8 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
             <div class="flex flex-wrap items-center gap-1.5">
               ${materialCatBadge(m.category)}
               ${dateStr ? `<span class="mono text-[10px] muted">${esc(dateStr)}</span>` : ''}
+              ${isTeacher ? `<button type="button" data-view-mat-dl="${esc(m.id)}" class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.uniqueCount > 0 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-700/60 text-slate-300 border border-slate-600/50'}">&#8595; ${st.uniqueCount}${st.targetCount ? '/' + st.targetCount : ''} Downloaded${st.totalOpens > st.uniqueCount ? ' (' + st.totalOpens + ' opens)' : ''}</button>` : ''}
+              ${myDl ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">&#10003; Viewed${(Number(myDl.downloadCount) || 1) > 1 ? ' (' + myDl.downloadCount + 'x)' : ''}</span>` : ''}
             </div>
             <p class="font-bold text-white-adapt text-sm leading-snug">${esc(m.title)}</p>
             ${m.description ? `<p class="muted leading-relaxed">${esc(m.description)}</p>` : ''}
@@ -4333,10 +4596,11 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
           ` : ''}
         </div>
         <div class="flex flex-wrap items-center gap-1.5 pt-1">
-          ${pdfSafe ? `<a href="${esc(pdfSafe)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold">&#128196; Open PDF</a>` : ''}
-          ${pdfSafe && dlUrl ? `<a href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg surface border font-semibold">Download</a>` : ''}
+          ${pdfSafe ? `<a href="${esc(pdfSafe)}" target="_blank" rel="noopener noreferrer"${stuPdfAttr} class="px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold">&#128196; Open PDF</a>` : ''}
+          ${pdfSafe && dlUrl ? `<a href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer"${stuPdfAttr} class="px-2.5 py-1 rounded-lg surface border font-semibold">Download</a>` : ''}
           ${vidSafe ? `<button type="button" data-play-yt="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white font-bold">&#9654; Watch Video</button>` : ''}
           ${isTeacher ? `
+            <button type="button" data-view-mat-dl="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">&#128101; Who Downloaded (${st.uniqueCount})</button>
             <button type="button" data-wa-mat="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">Share WA</button>
             <button type="button" data-edit-mat="${esc(m.id)}" class="px-2.5 py-1 rounded-lg surface border font-semibold">Edit</button>
             <button type="button" data-del-mat="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-semibold">Delete</button>
@@ -4452,7 +4716,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
           ${Object.keys(chMap).map(ch => `
             <div class="space-y-2 pl-1">
               <p class="text-[11px] font-bold text-cyan-400">${esc(ch)}</p>
-              ${chMap[ch].map(m => renderMaterialCardHtml(m, false)).join('')}
+              ${chMap[ch].map(m => renderMaterialCardHtml(m, false, s)).join('')}
             </div>
           `).join('')}
         </div>`;
@@ -4663,12 +4927,57 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     const vidModal = document.getElementById('modal-video-player');
     if (vidModal) vidModal.addEventListener('click', e => { if (e.target === vidModal) closeVideoModal(); });
 
-    // Delegated clicks for Play Video, Share WA, Edit, Delete
+    // Material downloads modal controls
+    const matDlModal = document.getElementById('modal-mat-downloads');
+    if (matDlModal) matDlModal.addEventListener('click', e => { if (e.target === matDlModal) matDlModal.classList.add('hidden'); });
+    const btnRefreshCounts = document.getElementById('btn-refresh-mat-counts');
+    if (btnRefreshCounts) btnRefreshCounts.addEventListener('click', () => refreshMaterialDownloadsLive(false));
+    const btnRefreshMatDl = document.getElementById('btn-refresh-mat-dl');
+    if (btnRefreshMatDl) btnRefreshMatDl.addEventListener('click', () => refreshMaterialDownloadsLive(false));
+    const tabDlDone = document.getElementById('tab-mat-dl-done');
+    if (tabDlDone) tabDlDone.addEventListener('click', () => { activeMatDownloadsTab = 'done'; renderMaterialDownloadsModal(); });
+    const tabDlPend = document.getElementById('tab-mat-dl-pending');
+    if (tabDlPend) tabDlPend.addEventListener('click', () => { activeMatDownloadsTab = 'pending'; renderMaterialDownloadsModal(); });
+    const matDlSearch = document.getElementById('mat-dl-search');
+    if (matDlSearch) matDlSearch.addEventListener('input', renderMaterialDownloadsModal);
+
+    // Delegated clicks for Student PDF Tracking, Who Downloaded, Remind WA, Play Video, Share WA, Edit, Delete
     document.addEventListener('click', e => {
+      const stuPdfLink = e.target.closest('[data-stu-mat-pdf]');
+      if (stuPdfLink) {
+        trackStudentMaterialOpen(stuPdfLink.dataset.stuMatPdf, 'PDF');
+        return;
+      }
+      const viewDlBtn = e.target.closest('[data-view-mat-dl]');
+      if (viewDlBtn) {
+        openMaterialDownloadsModal(viewDlBtn.dataset.viewMatDl);
+        return;
+      }
+      const remBtn = e.target.closest('[data-remind-mat-stu]');
+      if (remBtn) {
+        const s = (state.students || []).find(x => String(x.id) === String(remBtn.dataset.remindMatStu));
+        const m = (state.materials || []).find(x => String(x.id) === String(activeMatDownloadsId));
+        if (!s || !m) return;
+        const phone = normPhone(s.studentWa || s.guardianWa);
+        if (!phone) { showToast('No WhatsApp number saved for this student'); return; }
+        const lines = [
+          'Assalamu Alaikum ' + s.name + ',',
+          'Please download and review the new study material from Abrar Math Coaching:',
+          '*' + m.title + '* (' + (m.paper || 'General') + ' — ' + (m.chapter || 'General') + ')'
+        ];
+        if (safeUrl(m.pdfUrl)) lines.push('PDF: ' + safeUrl(m.pdfUrl));
+        if (safeUrl(m.videoUrl)) lines.push('Video: ' + safeUrl(m.videoUrl));
+        lines.push('Portal: https://abrar496.github.io/AMC/');
+        window.open('https://wa.me/88' + phone + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener,noreferrer');
+        return;
+      }
       const playBtn = e.target.closest('[data-play-yt]');
       if (playBtn) {
         const m = (state.materials || []).find(x => x.id === playBtn.dataset.playYt);
-        if (m) openVideoModal(m.title, m.videoUrl, (m.paper || '') + ' • ' + (m.chapter || ''));
+        if (m) {
+          if (viewerPhone) trackStudentMaterialOpen(m.id, 'VIDEO');
+          openVideoModal(m.title, m.videoUrl, (m.paper || '') + ' • ' + (m.chapter || ''));
+        }
         return;
       }
       const waBtn = e.target.closest('[data-wa-mat]');
@@ -4726,6 +5035,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
         if (!m) return;
         if (!confirm('Delete "' + m.title + '" from Study Materials?')) return;
         state.materials = (state.materials || []).filter(x => x.id !== id);
+        state.materialDownloads = (state.materialDownloads || []).filter(d => String(d.materialId) !== String(id));
         saveState();
         pushToSheet({ action: 'deleteMaterial', materialId: id, deleteDriveFile: !!m.pdfFileId });
         renderAll();
