@@ -262,16 +262,19 @@
         <input id="ntc-datetime" required type="datetime-local" class="inp border rounded-xl px-3 py-2">
         <input id="ntc-msg" type="text" placeholder="Notice details / room / timing..." class="inp sm:col-span-2 border rounded-xl px-3 py-2">
         <input id="ntc-video" type="url" placeholder="Video / Lecture Link (YouTube, Drive, FB — optional)" class="inp sm:col-span-2 border rounded-xl px-3 py-2">
+        <select id="ntc-class" class="inp border rounded-xl px-3 py-2">
+          <option value="ALL">All Classes</option>
+        </select>
         <select id="ntc-branch" class="inp border rounded-xl px-3 py-2">
           <option value="ALL">All Branches</option>
           <option value="GEC">GEC</option>
           <option value="Chawkbazar">Chawkbazar</option>
           <option value="Home Tuition">Home Tuition</option>
         </select>
-        <select id="ntc-slot" class="inp border rounded-xl px-3 py-2">
+        <select id="ntc-slot" class="inp sm:col-span-2 border rounded-xl px-3 py-2">
           <option value="ALL">All Slots</option>
         </select>
-        <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold">Post Notice &amp; Set Alarm</button>
+        <button type="submit" class="sm:col-span-2 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold">&#128276; Post Notice &amp; Send Instant Notification</button>
       </form>
       <div id="notices-list" class="space-y-1.5"></div>
     </div>
@@ -320,6 +323,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <button id="btn-start-new-month" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold whitespace-nowrap">Start New Month</button>
         <button id="btn-open-batch-charge" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">+ Batch Charge</button>
+        <button id="btn-notify-all-due" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold whitespace-nowrap">&#128276; Notify Due</button>
         <select id="fee-filter-status" class="inp text-xs border rounded-xl px-3 py-1.5">
         <option value="ALL">All</option>
         <option value="DUE">Due Only</option>
@@ -439,7 +443,7 @@
           <p class="text-[11px] muted">Upload PDFs directly to Google Drive &amp; attach YouTube lectures by Paper &amp; Chapter</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22.1</span>
+          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22.5</span>
           <span id="mat-total-badge" class="mono text-[10px] bg-cyan-500/20 text-cyan-300 px-2.5 py-1 rounded-full font-bold">0 items</span>
           <button id="btn-refresh-mat-counts" type="button" class="px-2.5 py-1.5 rounded-xl surface-2 border text-xs font-semibold text-emerald-300" title="Refresh live download counts">&#8635; Counts</button>
           <button id="btn-toggle-mat-form" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold">+ Add Material</button>
@@ -617,7 +621,8 @@
       <p class="text-[11px] muted">Student Profile</p>
       <select id="student-portal-select" class="inp mt-1 text-sm font-bold border rounded-xl px-3 py-2"></select>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
+      <button id="btn-stu-alerts" type="button" class="relative surface-2 border border-amber-500/40 px-3 py-2 rounded-xl text-xs font-bold text-amber-300 flex items-center gap-1.5">&#128276; Alerts <span id="stu-alerts-badge" class="hidden mono text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-extrabold">0</span></button>
       <button id="btn-stu-admission-pdf" class="surface-2 border px-3 py-2 rounded-xl text-xs font-semibold">Admission PDF</button>
       <button id="btn-stu-marksheet-pdf" class="bg-cyan-500 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">Marksheet PDF</button>
     </div>
@@ -732,6 +737,64 @@
       </div>
       <input id="mat-dl-search" type="search" placeholder="Search student name or ID..." class="inp w-full border rounded-xl px-3 py-1.5 text-xs">
       <div id="mat-dl-list" class="space-y-2"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: STUDY MATERIAL COMMENTS & DOUBTS -->
+<div id="modal-mat-comments" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+  <div class="surface border rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="flex items-start justify-between gap-2 px-4 py-3 border-b border-slate-700/40">
+      <div class="min-w-0">
+        <h3 id="mat-cmt-title" class="text-sm font-bold text-white-adapt truncate">Comments &amp; Questions</h3>
+        <p id="mat-cmt-sub" class="text-[11px] muted truncate"></p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-refresh-mat-cmt" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold">&#8635; Refresh</button>
+        <button data-close="modal-mat-comments" type="button" class="muted text-xl font-bold px-1.5">&times;</button>
+      </div>
+    </div>
+    <div id="mat-cmt-list" class="p-4 space-y-2.5 overflow-y-auto flex-1 text-xs"></div>
+    <form id="form-mat-comment" class="p-3 border-t border-slate-700/40 flex gap-2">
+      <input id="mat-cmt-input" type="text" maxlength="400" placeholder="Write a question or reply..." class="inp flex-1 border rounded-xl px-3 py-2 text-xs" required>
+      <button id="btn-mat-cmt-send" type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-extrabold shrink-0">Send</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: STUDENT NOTIFICATIONS & UPDATES INBOX -->
+<div id="modal-stu-alerts" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+  <div class="surface border rounded-2xl max-w-xl w-full max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/40">
+      <div>
+        <h3 class="text-sm font-bold text-white-adapt">&#128276; Notifications &amp; Updates</h3>
+        <p class="text-[11px] muted">New notes, exam results, absences, fines &amp; due reminders</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-refresh-stu-alerts" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-bold">&#8635; Check Now</button>
+        <button data-close="modal-stu-alerts" type="button" class="muted text-xl font-bold px-1.5">&times;</button>
+      </div>
+    </div>
+    <div id="stu-alerts-list" class="p-4 space-y-2 overflow-y-auto flex-1 text-xs"></div>
+  </div>
+</div>
+
+<!-- MODAL: TEACHER SEND DUE / FINE REMINDER NOTIFICATION -->
+<div id="modal-notify-due" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
+  <div class="surface border rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-700/40 pb-3">
+      <h3 class="text-sm font-bold text-white-adapt">&#128276; Send Due &amp; Fine Notification</h3>
+      <button data-close="modal-notify-due" type="button" class="muted text-xl font-bold">&times;</button>
+    </div>
+    <p id="notify-due-summary" class="text-xs muted leading-relaxed"></p>
+    <div class="space-y-1.5">
+      <label class="block text-[11px] muted font-semibold">Optional Message / Deadline Note</label>
+      <input id="notify-due-note" type="text" maxlength="160" placeholder="e.g. Please clear your fee &amp; fine by Sunday." class="inp w-full border rounded-xl px-3 py-2 text-xs">
+    </div>
+    <div class="flex justify-end gap-2 pt-1">
+      <button data-close="modal-notify-due" type="button" class="px-3.5 py-2 rounded-xl surface-2 border text-xs font-semibold">Cancel</button>
+      <button id="btn-confirm-notify-due" type="button" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-extrabold">Send App Notification</button>
     </div>
   </div>
 </div>
@@ -934,6 +997,13 @@
       <button data-close="modal-settings" class="muted text-lg font-bold">&times;</button>
     </div>
     <div class="space-y-4 text-xs">
+      <div class="surface-2 border border-cyan-500/30 rounded-xl p-3 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-bold text-white-adapt">&#128276; Push Notifications (FCM)</p>
+          <button id="btn-check-fcm" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold">Check Status</button>
+        </div>
+        <p id="cfg-fcm-status" class="text-[11px] muted">Tap <strong>Check Status</strong> to verify Firebase Instant Push &amp; connected student phones.</p>
+      </div>
       <div class="surface-2 border rounded-xl p-3 space-y-2">
         <label class="block font-bold">Central Default Absent Fine (BDT / day)</label>
         <div class="flex gap-2">
@@ -1224,6 +1294,8 @@
     materials: [],
     materialDownloads: [],
     myMaterialDownloads: [],
+    materialComments: [],
+    alerts: [],
     exams: [],
     outbox: [],
     localAuth: null
@@ -1263,7 +1335,7 @@
     viewerPhone = '';
   }
   const viewStudents = () => viewerPhone ? state.students.filter(s => normPhone(s.guardianWa) === viewerPhone) : state.students;
-  const noticeForStudent = (n, s) => (!n.branch || n.branch === 'ALL' || n.branch === s.branch) && (!n.slot || n.slot === 'ALL' || n.slot === s.slot);
+  const noticeForStudent = (n, s) => (!n.classYear || n.classYear === 'ALL' || String(n.classYear).toLowerCase() === String(s.classYear || '').toLowerCase()) && (!n.branch || n.branch === 'ALL' || n.branch === s.branch) && (!n.slot || n.slot === 'ALL' || n.slot === s.slot);
 
   function loadState(key) {
     let st = null;
@@ -1283,6 +1355,8 @@
     st.materials = st.materials || [];
     st.materialDownloads = st.materialDownloads || [];
     st.myMaterialDownloads = st.myMaterialDownloads || [];
+    st.materialComments = st.materialComments || [];
+    st.alerts = st.alerts || [];
     return st;
   }
 
@@ -1408,6 +1482,8 @@
   let activeStuMatCat = 'ALL';
   let activeMatDownloadsId = '';
   let activeMatDownloadsTab = 'done';
+  let activeMatCommentsId = '';
+  let pendingNotifyDueItems = [];
 
   let sessionToken = '';
   let teacherMobile = '';
@@ -1646,6 +1722,18 @@
     } catch (_) {}
   }
 
+  function renderFcmStatusBadge(fs) {
+    const el = document.getElementById('cfg-fcm-status');
+    if (!el || !fs) return;
+    if (fs.enabled) {
+      const modeLbl = fs.mode === 'service_account' ? 'Service Account' : 'Keyless OAuth';
+      el.innerHTML = '<span class="text-emerald-400 font-bold">&#9679; Instant Push Active (' + modeLbl + ')</span> &bull; Project: <span class="mono">' + esc(fs.projectId || 'abrarmathcoaching') + '</span> &bull; <strong>' + (Number(fs.deviceCount) || 0) + '</strong> phone(s) registered.';
+    } else {
+      const errDetail = fs.error ? (' &bull; ' + esc(fs.error)) : ' &bull; Paste <code>appsscript.json</code> + <code>Code.gs</code> in Apps Script and run <code>testFirebaseConfig()</code> once.';
+      el.innerHTML = '<span class="text-amber-300 font-bold">&#9679; Background Mode (15m)</span>' + errDetail;
+    }
+  }
+
   function applySheetPayload(data, opts) {
     const full = !!(opts && opts.replaceAll);
     if (data.config) {
@@ -1694,6 +1782,16 @@
     }
     if (Array.isArray(data.myMaterialDownloads)) {
       state.myMaterialDownloads = data.myMaterialDownloads.map(d => Object.assign({}, d, { downloadCount: Number(d.downloadCount) || 1 }));
+    }
+    if (Array.isArray(data.materialComments)) {
+      state.materialComments = data.materialComments;
+    }
+    if (Array.isArray(data.alerts)) {
+      state.alerts = data.alerts;
+    }
+    if (data.fcmStatus) {
+      state.fcmStatus = data.fcmStatus;
+      if (typeof renderFcmStatusBadge === 'function') renderFcmStatusBadge(data.fcmStatus);
     }
   }
 
@@ -1865,7 +1963,7 @@
       if (Array.from(regSlotEl.options).some(o => o.value === curReg)) regSlotEl.value = curReg;
     }
 
-    ['mat-class', 'mat-filter-class'].forEach(id => {
+    ['ntc-class', 'mat-class', 'mat-filter-class'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       const cur = el.value;
@@ -2042,6 +2140,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="mono text-sm font-bold ${l.due > 0 ? 'text-rose-400' : 'text-emerald-400'} mr-1">${l.credit > 0 ? 'Advance: ' + l.credit : 'Due: ' + l.due} BDT</span>
+            ${l.due > 0 ? `<button data-action="notify-due-stu" data-id="${esc(s.id)}" class="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2.5 py-1.5 rounded-xl text-xs font-bold">&#128276; Notify</button>` : ''}
             <button data-action="add-charge" data-id="${esc(s.id)}" class="surface-2 border px-2.5 py-1.5 rounded-xl text-xs font-semibold">+ Charge</button>
             <button data-action="collect-pay" data-id="${esc(s.id)}" class="bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-bold">Collect</button>
             <button data-action="fee-receipt-pdf" data-id="${esc(s.id)}" class="bg-cyan-500/15 text-cyan-400 px-2.5 py-1.5 rounded-xl text-xs font-semibold">Receipt PDF</button>
@@ -2179,7 +2278,7 @@
     box.innerHTML = list.map(n => `
       <div class="surface-2 border rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div>
-          <p class="font-bold text-white-adapt">${esc(n.title)} <span class="text-amber-400 font-normal">&bull; ${esc(n.branch || 'ALL')} &bull; ${esc(n.slot || 'ALL')}</span></p>
+          <p class="font-bold text-white-adapt">${esc(n.title)} <span class="text-amber-400 font-normal">&bull; ${esc(n.classYear || 'ALL')} &bull; ${esc(n.branch || 'ALL')} &bull; ${esc(n.slot || 'ALL')}</span></p>
           <p class="muted">${esc(n.message || '')} <span class="mono text-[11px] text-cyan-400">${esc(String(n.dateTime || '').replace('T', ' '))}</span></p>
         </div>
         <div class="flex items-center gap-1.5">
@@ -2232,6 +2331,7 @@
         </div>
       `).join('') || '<p class="text-xs muted">No coaching notices right now.</p>';
     }
+    updateStudentAlertsBadge(s);
     renderStudentMaterials(s);
     renderStudentCalendar(s);
     document.getElementById('student-summary-cards').innerHTML = `
@@ -3432,6 +3532,11 @@
       document.getElementById('pay-amount').value = l.due;
       document.getElementById('modal-pay').classList.remove('hidden');
     } else if (act === 'fee-receipt-pdf') { showFeeReceiptPdf(id); }
+    else if (act === 'notify-due-stu') {
+      const l = calcLedger(s);
+      if (l.due <= 0) { showToast('No due balance for ' + s.name); return; }
+      openNotifyDueModal([{ studentId: s.id, studentName: s.name, due: l.due, fine: l.fine }]);
+    }
   });
 
   document.getElementById('form-charge').addEventListener('submit', e => {
@@ -4150,7 +4255,7 @@
   });
 
   window.handleAndroidBack = function() {
-    const modals = ['modal-video-player', 'modal-mat-downloads', 'modal-print', 'modal-stu-register', 'modal-admission', 'modal-pending', 'modal-qr', 'modal-batch-charge', 'modal-charge', 'modal-pay', 'modal-settings', 'modal-install', 'modal-change-pass', 'modal-delete-stu', 'modal-delete-exam'];
+    const modals = ['modal-video-player', 'modal-mat-comments', 'modal-mat-downloads', 'modal-stu-alerts', 'modal-notify-due', 'modal-print', 'modal-stu-register', 'modal-admission', 'modal-pending', 'modal-qr', 'modal-batch-charge', 'modal-charge', 'modal-pay', 'modal-settings', 'modal-install', 'modal-change-pass', 'modal-delete-stu', 'modal-delete-exam'];
     for (let i = 0; i < modals.length; i++) {
       const m = document.getElementById(modals[i]);
       if (m && !m.classList.contains('hidden')) { if (modals[i] === 'modal-video-player' && typeof closeVideoModal === 'function') closeVideoModal(); else m.classList.add('hidden'); return 'handled'; }
@@ -4215,6 +4320,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       message: document.getElementById('ntc-msg').value.trim(),
       videoUrl: document.getElementById('ntc-video').value.trim(),
       dateTime: document.getElementById('ntc-datetime').value,
+      classYear: (document.getElementById('ntc-class') ? document.getElementById('ntc-class').value : 'ALL'),
       branch: document.getElementById('ntc-branch').value,
       slot: (document.getElementById('ntc-slot') ? document.getElementById('ntc-slot').value : 'ALL')
     };
@@ -4560,6 +4666,190 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     if (scriptUrl() && sessionToken) refreshMaterialDownloadsLive(true);
   }
 
+  function getMaterialComments(materialId) {
+    return (state.materialComments || [])
+      .filter(c => String(c.materialId) === String(materialId))
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  }
+
+  function renderMaterialCommentsModal() {
+    const m = (state.materials || []).find(x => String(x.id) === String(activeMatCommentsId));
+    if (!m) return;
+    const isTeacher = !viewerPhone;
+    const titleEl = document.getElementById('mat-cmt-title');
+    const subEl = document.getElementById('mat-cmt-sub');
+    const inpEl = document.getElementById('mat-cmt-input');
+    const sendBtn = document.getElementById('btn-mat-cmt-send');
+    if (titleEl) titleEl.textContent = 'Comments — ' + (m.title || 'Study Material');
+    if (subEl) subEl.textContent = (m.paper || 'General') + ' • ' + (m.chapter || 'General');
+    if (inpEl) inpEl.placeholder = isTeacher ? 'Write a reply to students (notifies commenters)...' : 'Ask a question or leave a comment...';
+    if (sendBtn) sendBtn.textContent = isTeacher ? 'Reply' : 'Post';
+
+    const listBox = document.getElementById('mat-cmt-list');
+    if (!listBox) return;
+    const comments = getMaterialComments(m.id);
+    if (!comments.length) {
+      listBox.innerHTML = `<div class="surface-2 border rounded-xl p-5 text-center text-xs muted">${isTeacher ? 'No student comments on this material yet.' : 'No comments yet. Ask Sir a question below!'}</div>`;
+      return;
+    }
+    listBox.innerHTML = comments.map(c => {
+      const isSir = String(c.authorRole || '').toLowerCase() === 'teacher';
+      return `
+        <div class="rounded-xl p-3 border space-y-1 ${isSir ? 'bg-cyan-500/10 border-cyan-500/30' : 'surface-2'}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-bold truncate ${isSir ? 'text-cyan-300' : 'text-white-adapt'}">${esc(c.authorName || (isSir ? 'Sir' : 'Student'))}</span>
+              ${isSir ? '<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-cyan-500 text-slate-950">TEACHER</span>' : (c.studentId ? `<span class="mono text-[10px] muted">${esc(c.studentId)}</span>` : '')}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="mono text-[10px] muted">${esc(formatDownloadTime(c.createdAt))}</span>
+              ${isTeacher ? `<button type="button" data-del-mat-cmt="${esc(c.commentId)}" class="text-rose-400 font-bold px-1" title="Delete comment">&times;</button>` : ''}
+            </div>
+          </div>
+          <p class="leading-relaxed text-white-adapt">${esc(c.message)}</p>
+        </div>`;
+    }).join('');
+  }
+
+  async function refreshMaterialCommentsLive(silent) {
+    if (!scriptUrl()) return;
+    try {
+      if (!viewerPhone && sessionToken) {
+        const res = await apiPost({ action: 'getMaterialComments', token: sessionToken }, 20000);
+        if (res && res.ok && Array.isArray(res.materialComments)) {
+          state.materialComments = res.materialComments;
+          saveState();
+          renderMaterialsTab();
+          if (activeMatCommentsId && !document.getElementById('modal-mat-comments').classList.contains('hidden')) renderMaterialCommentsModal();
+          if (!silent) showToast('Comments refreshed');
+        }
+      } else if (viewerPhone) {
+        const sel = document.getElementById('student-portal-select');
+        const sid = sel ? sel.value : '';
+        const res = await apiGet(scriptUrl() + '?action=studentLogin&guardianWa=' + encodeURIComponent(viewerPhone) + (sid ? '&studentId=' + encodeURIComponent(sid) : ''));
+        if (res && res.ok && Array.isArray(res.materialComments)) {
+          state.materialComments = res.materialComments;
+          if (Array.isArray(res.alerts)) state.alerts = res.alerts;
+          saveState();
+          renderStudentView();
+          if (activeMatCommentsId && !document.getElementById('modal-mat-comments').classList.contains('hidden')) renderMaterialCommentsModal();
+          if (!silent) showToast('Comments refreshed');
+        }
+      }
+    } catch (_) {
+      if (!silent) showToast('Offline — showing saved comments');
+    }
+  }
+
+  function openMaterialCommentsModal(materialId) {
+    activeMatCommentsId = String(materialId || '');
+    renderMaterialCommentsModal();
+    document.getElementById('modal-mat-comments').classList.remove('hidden');
+    refreshMaterialCommentsLive(true);
+  }
+
+  function getAlertsForStudent(s) {
+    if (!s) return [];
+    return (state.alerts || []).filter(a => {
+      const sid = String(a.studentId || 'ALL');
+      if (sid !== 'ALL') return sid === String(s.id);
+      return (!a.classYear || a.classYear === 'ALL' || String(a.classYear).toLowerCase() === String(s.classYear || '').toLowerCase()) &&
+             (!a.branch || a.branch === 'ALL' || a.branch === s.branch) &&
+             (!a.slot || a.slot === 'ALL' || a.slot === s.slot);
+    }).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  }
+
+  function updateStudentAlertsBadge(s) {
+    const badge = document.getElementById('stu-alerts-badge');
+    if (!badge || !s) return;
+    const readKey = 'amc_alerts_read_' + String(s.id);
+    const lastRead = localStorage.getItem(readKey) || '';
+    const unread = getAlertsForStudent(s).filter(a => String(a.createdAt || '') > lastRead).length;
+    badge.textContent = unread > 9 ? '9+' : String(unread);
+    badge.classList.toggle('hidden', unread <= 0);
+  }
+
+  function alertTypeMeta(t) {
+    const map = {
+      note:    { label: 'New Note', cls: 'bg-cyan-500/20 text-cyan-300' },
+      result:  { label: 'Result',   cls: 'bg-emerald-500/20 text-emerald-300' },
+      absent:  { label: 'Absent',   cls: 'bg-rose-500/20 text-rose-300' },
+      fine:    { label: 'Fine / Fee', cls: 'bg-amber-500/20 text-amber-300' },
+      due:     { label: 'Due Reminder', cls: 'bg-rose-500/25 text-rose-300' },
+      exam:    { label: 'Exam',     cls: 'bg-blue-500/20 text-blue-300' },
+      notice:  { label: 'Notice',   cls: 'bg-amber-500/20 text-amber-300' },
+      comment: { label: 'Sir Reply', cls: 'bg-cyan-500/20 text-cyan-300' }
+    };
+    return map[String(t || '').toLowerCase()] || { label: 'Update', cls: 'bg-slate-600/40 text-slate-200' };
+  }
+
+  function renderStudentAlertsModal() {
+    const sel = document.getElementById('student-portal-select');
+    const vs = viewStudents();
+    const s = vs.find(x => x.id === (sel ? sel.value : '')) || vs[0];
+    const box = document.getElementById('stu-alerts-list');
+    if (!box || !s) return;
+    const list = getAlertsForStudent(s);
+    if (list.length) {
+      try { localStorage.setItem('amc_alerts_read_' + String(s.id), String(list[0].createdAt || new Date().toISOString())); } catch (_) {}
+      updateStudentAlertsBadge(s);
+    }
+    if (!list.length) {
+      box.innerHTML = '<div class="surface-2 border rounded-xl p-5 text-center text-xs muted">No notifications yet. New notes, exam results, absences, fines &amp; due reminders will appear here.</div>';
+      return;
+    }
+    box.innerHTML = list.map(a => {
+      const meta = alertTypeMeta(a.type);
+      return `
+        <div class="surface-2 border rounded-xl p-3 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.cls}">${meta.label}</span>
+            <span class="mono text-[10px] muted">${esc(formatDownloadTime(a.createdAt))}</span>
+          </div>
+          <p class="font-bold text-white-adapt">${esc(a.title)}</p>
+          <p class="muted leading-relaxed">${esc(a.message)}</p>
+        </div>`;
+    }).join('');
+  }
+
+  async function refreshStudentAlertsLive(silent) {
+    if (!viewerPhone || !scriptUrl()) return;
+    const sel = document.getElementById('student-portal-select');
+    const sid = sel ? sel.value : '';
+    try {
+      const res = await apiGet(scriptUrl() + '?action=studentAlerts&guardianWa=' + encodeURIComponent(viewerPhone) + (sid ? '&studentId=' + encodeURIComponent(sid) : ''));
+      if (res && res.ok && Array.isArray(res.alerts)) {
+        state.alerts = res.alerts;
+        saveState();
+        renderStudentAlertsModal();
+        if (!silent) showToast('Notifications checked (' + res.alerts.length + ')');
+      }
+    } catch (_) {
+      if (!silent) showToast('Offline — showing saved notifications');
+    }
+  }
+
+  function openNotifyDueModal(items) {
+    pendingNotifyDueItems = items || [];
+    if (!pendingNotifyDueItems.length) {
+      showToast('No students with due balance in the current filter');
+      return;
+    }
+    const totalDue = pendingNotifyDueItems.reduce((sum, x) => sum + (Number(x.due) || 0), 0);
+    const sumEl = document.getElementById('notify-due-summary');
+    if (sumEl) {
+      if (pendingNotifyDueItems.length === 1) {
+        const x = pendingNotifyDueItems[0];
+        sumEl.innerHTML = 'Send an app notification reminder to <strong>' + esc(x.studentName) + '</strong> for <strong>' + x.due + ' BDT</strong> due' + (x.fine > 0 ? ' (includes ' + x.fine + ' BDT fine)' : '') + '.';
+      } else {
+        sumEl.innerHTML = 'Send personalized app notification reminders to <strong>' + pendingNotifyDueItems.length + ' due students</strong> in your current filter (total due: <strong>' + totalDue + ' BDT</strong>). Each student will receive their own exact due &amp; fine amount.';
+      }
+    }
+    const noteEl = document.getElementById('notify-due-note');
+    if (noteEl) noteEl.value = '';
+    document.getElementById('modal-notify-due').classList.remove('hidden');
+  }
+
   function renderMaterialCardHtml(m, isTeacher, studentObj) {
     const pdfSafe = safeUrl(m.pdfUrl);
     const dlUrl = driveDownloadUrl(m.pdfUrl, m.pdfFileId);
@@ -4599,6 +4889,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
           ${pdfSafe ? `<a href="${esc(pdfSafe)}" target="_blank" rel="noopener noreferrer"${stuPdfAttr} class="px-2.5 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold">&#128196; Open PDF</a>` : ''}
           ${pdfSafe && dlUrl ? `<a href="${esc(dlUrl)}" target="_blank" rel="noopener noreferrer"${stuPdfAttr} class="px-2.5 py-1 rounded-lg surface border font-semibold">Download</a>` : ''}
           ${vidSafe ? `<button type="button" data-play-yt="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white font-bold">&#9654; Watch Video</button>` : ''}
+          <button type="button" data-open-mat-comments="${esc(m.id)}" class="px-2.5 py-1 rounded-lg surface border font-semibold text-cyan-300">&#128172; Comments (${getMaterialComments(m.id).length})</button>
           ${isTeacher ? `
             <button type="button" data-view-mat-dl="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">&#128101; Who Downloaded (${st.uniqueCount})</button>
             <button type="button" data-wa-mat="${esc(m.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">Share WA</button>
@@ -4927,6 +5218,128 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     const vidModal = document.getElementById('modal-video-player');
     if (vidModal) vidModal.addEventListener('click', e => { if (e.target === vidModal) closeVideoModal(); });
 
+    if (state.fcmStatus) renderFcmStatusBadge(state.fcmStatus);
+    const btnCheckFcm = document.getElementById('btn-check-fcm');
+    if (btnCheckFcm) {
+      btnCheckFcm.addEventListener('click', async () => {
+        if (!scriptUrl() || !sessionToken) { showToast('Log in online to check FCM status'); return; }
+        btnCheckFcm.disabled = true;
+        try {
+          const res = await apiPost({ action: 'getFcmStatus', token: sessionToken }, 15000);
+          if (res && res.ok) {
+            state.fcmStatus = res;
+            saveState();
+            renderFcmStatusBadge(res);
+            showToast(res.enabled ? ('FCM Active (' + (res.deviceCount || 0) + ' phones)') : (res.error || 'FCM not authorized yet — run testFirebaseConfig() in Apps Script'));
+          } else {
+            showToast((res && res.error) || 'Could not check status');
+          }
+        } catch (_) {
+          showToast('Connection failed');
+        } finally {
+          btnCheckFcm.disabled = false;
+        }
+      });
+    }
+
+    // Comments modal, Student Alerts modal & Teacher Notify Due modal controls
+    const matCmtModal = document.getElementById('modal-mat-comments');
+    if (matCmtModal) matCmtModal.addEventListener('click', e => { if (e.target === matCmtModal) matCmtModal.classList.add('hidden'); });
+    const btnRefCmt = document.getElementById('btn-refresh-mat-cmt');
+    if (btnRefCmt) btnRefCmt.addEventListener('click', () => refreshMaterialCommentsLive(false));
+    const formMatCmt = document.getElementById('form-mat-comment');
+    if (formMatCmt) {
+      formMatCmt.addEventListener('submit', async e => {
+        e.preventDefault();
+        const inp = document.getElementById('mat-cmt-input');
+        const btn = document.getElementById('btn-mat-cmt-send');
+        const msg = (inp ? inp.value : '').trim();
+        if (!msg || !activeMatCommentsId) return;
+        if (!scriptUrl()) { showToast('Server link not set'); return; }
+        if (btn) btn.disabled = true;
+        try {
+          let res;
+          if (viewerPhone) {
+            const sel = document.getElementById('student-portal-select');
+            const vs = viewStudents();
+            const stu = vs.find(x => x.id === (sel ? sel.value : '')) || vs[0];
+            if (!stu) return;
+            res = await apiPost({ action: 'addMaterialComment', materialId: activeMatCommentsId, studentId: stu.id, guardianWa: viewerPhone, message: msg });
+          } else {
+            if (!sessionToken) { showToast('Log in online to post a reply'); return; }
+            res = await apiPost({ action: 'replyMaterialComment', token: sessionToken, materialId: activeMatCommentsId, message: msg });
+          }
+          if (res && res.ok && res.comment) {
+            state.materialComments = state.materialComments || [];
+            state.materialComments.push(res.comment);
+            saveState();
+            if (inp) inp.value = '';
+            renderMaterialCommentsModal();
+            if (viewerPhone) renderStudentView(); else renderMaterialsTab();
+            showToast(viewerPhone ? 'Comment posted' : 'Reply sent & students notified');
+          } else {
+            showToast((res && res.error) || 'Could not post comment');
+          }
+        } catch (_) {
+          showToast('Connection failed — please try again');
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    const stuAlertsModal = document.getElementById('modal-stu-alerts');
+    if (stuAlertsModal) stuAlertsModal.addEventListener('click', e => { if (e.target === stuAlertsModal) stuAlertsModal.classList.add('hidden'); });
+    const btnStuAlerts = document.getElementById('btn-stu-alerts');
+    if (btnStuAlerts) {
+      btnStuAlerts.addEventListener('click', () => {
+        renderStudentAlertsModal();
+        document.getElementById('modal-stu-alerts').classList.remove('hidden');
+        refreshStudentAlertsLive(true);
+      });
+    }
+    const btnRefStuAlerts = document.getElementById('btn-refresh-stu-alerts');
+    if (btnRefStuAlerts) btnRefStuAlerts.addEventListener('click', () => refreshStudentAlertsLive(false));
+
+    const notifyDueModal = document.getElementById('modal-notify-due');
+    if (notifyDueModal) notifyDueModal.addEventListener('click', e => { if (e.target === notifyDueModal) notifyDueModal.classList.add('hidden'); });
+    const btnNotifyAllDue = document.getElementById('btn-notify-all-due');
+    if (btnNotifyAllDue) {
+      btnNotifyAllDue.addEventListener('click', () => {
+        const list = filteredStudents();
+        const dueItems = [];
+        list.forEach(s => {
+          const l = calcLedger(s);
+          if (l.due > 0) dueItems.push({ studentId: s.id, studentName: s.name, due: l.due, fine: l.fine });
+        });
+        openNotifyDueModal(dueItems);
+      });
+    }
+    const btnConfirmNotifyDue = document.getElementById('btn-confirm-notify-due');
+    if (btnConfirmNotifyDue) {
+      btnConfirmNotifyDue.addEventListener('click', async () => {
+        if (!pendingNotifyDueItems.length) return;
+        if (!scriptUrl() || !sessionToken) { showToast('Log in online to send app notifications'); return; }
+        const note = (document.getElementById('notify-due-note')?.value || '').trim();
+        btnConfirmNotifyDue.disabled = true;
+        btnConfirmNotifyDue.textContent = 'Sending...';
+        try {
+          const res = await apiPost({ action: 'sendDueReminders', token: sessionToken, items: pendingNotifyDueItems, note: note });
+          if (res && res.ok) {
+            document.getElementById('modal-notify-due').classList.add('hidden');
+            showToast('Due notification sent to ' + (res.count || pendingNotifyDueItems.length) + ' student(s)');
+          } else {
+            showToast((res && res.error) || 'Could not send notification');
+          }
+        } catch (_) {
+          showToast('Connection error — notification not sent');
+        } finally {
+          btnConfirmNotifyDue.disabled = false;
+          btnConfirmNotifyDue.textContent = 'Send App Notification';
+        }
+      });
+    }
+
     // Material downloads modal controls
     const matDlModal = document.getElementById('modal-mat-downloads');
     if (matDlModal) matDlModal.addEventListener('click', e => { if (e.target === matDlModal) matDlModal.classList.add('hidden'); });
@@ -4946,6 +5359,23 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       const stuPdfLink = e.target.closest('[data-stu-mat-pdf]');
       if (stuPdfLink) {
         trackStudentMaterialOpen(stuPdfLink.dataset.stuMatPdf, 'PDF');
+        return;
+      }
+      const openCmtBtn = e.target.closest('[data-open-mat-comments]');
+      if (openCmtBtn) {
+        openMaterialCommentsModal(openCmtBtn.dataset.openMatComments);
+        return;
+      }
+      const delCmtBtn = e.target.closest('[data-del-mat-cmt]');
+      if (delCmtBtn) {
+        const cid = delCmtBtn.dataset.delMatCmt;
+        if (!confirm('Delete this comment?')) return;
+        state.materialComments = (state.materialComments || []).filter(c => String(c.commentId) !== String(cid));
+        saveState();
+        pushToSheet({ action: 'deleteMaterialComment', commentId: cid });
+        renderMaterialCommentsModal();
+        renderMaterialsTab();
+        showToast('Comment deleted');
         return;
       }
       const viewDlBtn = e.target.closest('[data-view-mat-dl]');
@@ -5036,6 +5466,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
         if (!confirm('Delete "' + m.title + '" from Study Materials?')) return;
         state.materials = (state.materials || []).filter(x => x.id !== id);
         state.materialDownloads = (state.materialDownloads || []).filter(d => String(d.materialId) !== String(id));
+        state.materialComments = (state.materialComments || []).filter(c => String(c.materialId) !== String(id));
         saveState();
         pushToSheet({ action: 'deleteMaterial', materialId: id, deleteDriveFile: !!m.pdfFileId });
         renderAll();
