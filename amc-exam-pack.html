@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Abrar Math Coaching — Admit Card &amp; Question Sheet Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .a4-preview {
+      aspect-ratio: 210 / 297;
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+    }
+    .drop-active {
+      border-color: #22d3ee !important;
+      background: rgba(34, 211, 238, 0.08) !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl bg-cyan-400 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-xl"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-sm font-extrabold text-white shadow">AMC</div>
+        <div class="min-w-0">
+          <h1 class="truncate text-sm font-extrabold text-white sm:text-base">Admit Card &amp; Question Sheet Studio</h1>
+          <p class="truncate text-[11px] text-slate-400">Abrar Math Coaching &bull; Md. Nurul Abrar &bull; Vector A4 PDF Builder</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="conn-badge" class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-300">Sample Batch (6)</span>
+        <button id="btn-open-sync" type="button" class="rounded-xl bg-emerald-500/20 border border-emerald-500/40 px-3 py-1.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/30">Connect Live Sheet</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto grid max-w-7xl grid-cols-1 gap-5 px-4 py-5 lg:grid-cols-12">
+
+    <!-- LEFT CONTROLS (5 cols) -->
+    <section class="space-y-4 lg:col-span-5">
+
+      <!-- 1. Print Mode -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">1. Choose Output Mode</h2>
+          <span class="text-[11px] text-slate-400">100% Vector A4 PDF</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <button type="button" data-mode="admit_only" class="mode-btn rounded-xl border border-slate-700 bg-slate-800/70 p-2.5 text-left transition hover:border-cyan-400">
+            <p class="font-bold text-white">Admit Only</p>
+            <p class="mt-0.5 text-[10px] text-slate-400">3 or 4 per A4</p>
+          </button>
+          <button type="button" data-mode="one_page" class="mode-btn rounded-xl border border-cyan-400 bg-cyan-500/15 p-2.5 text-left transition">
+            <p class="font-bold text-cyan-300">1-Page Pack</p>
+            <p class="mt-0.5 text-[10px] text-slate-300">Admit + Q (1p)</p>
+          </button>
+          <button type="button" data-mode="multi_page" class="mode-btn rounded-xl border border-slate-700 bg-slate-800/70 p-2.5 text-left transition hover:border-cyan-400">
+            <p class="font-bold text-white">2-Page Pack</p>
+            <p class="mt-0.5 text-[10px] text-slate-400">Front &amp; Back</p>
+          </button>
+        </div>
+
+        <!-- Admit-only cards per page -->
+        <div id="opt-admit-only" class="hidden pt-1">
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Cards per A4 Page</label>
+          <select id="sel-cards-per-page" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white">
+            <option value="3">3 Admit Cards per A4 (Spacious)</option>
+            <option value="4" selected>4 Admit Cards per A4 (Compact)</option>
+          </select>
+        </div>
+
+        <!-- Question PDF Upload -->
+        <div id="opt-question-upload" class="space-y-2.5 pt-1">
+          <div id="pdf-dropzone" class="rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/70 p-3.5 text-center transition">
+            <input id="input-question-pdf" type="file" accept="application/pdf" class="hidden">
+            <p id="pdf-status-title" class="text-xs font-bold text-white">Upload Question Paper PDF</p>
+            <p id="pdf-status-sub" class="mt-0.5 text-[11px] text-slate-400">1-page or 2-page A4 PDF (LaTeX, Bangla &amp; diagrams stay crisp)</p>
+            <div class="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+              <button id="btn-pick-pdf" type="button" class="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400">Choose PDF File</button>
+              <button id="btn-sample-pdf" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700">Load Sample Math PDF</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div>
+              <div class="flex justify-between text-[11px] text-slate-300 mb-1">
+                <span>Admit Header Height</span>
+                <span id="lbl-header-pct" class="font-mono font-bold text-cyan-300">22%</span>
+              </div>
+              <input id="rng-header-pct" type="range" min="18" max="28" value="22" class="w-full accent-cyan-400">
+            </div>
+            <div class="flex flex-col justify-center gap-1.5 text-[11px] text-slate-300 pt-1">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chk-cut-line" type="checkbox" checked class="accent-cyan-400">
+                <span>Show dashed divider line</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="chk-page2-tag" type="checkbox" checked class="accent-cyan-400">
+                <span>Student tag on Page 2+</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Exam Details -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">2. Exam Header Details</h2>
+          <select id="sel-live-exam" class="hidden max-w-[180px] rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] text-cyan-300"></select>
+        </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+          <input id="inp-exam-title" type="text" value="Class Test 04 — Higher Math" placeholder="Exam Title" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          <input id="inp-exam-subject" type="text" value="Higher Mathematics 1st Paper" placeholder="Subject" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          <input id="inp-exam-date" type="text" value="20 Dec 2026, 4:00 PM" placeholder="Date & Time" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          <input id="inp-exam-marks" type="text" value="Full Marks: 30 | Time: 40m" placeholder="Marks / Time" class="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-300">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="chk-qr" type="checkbox" checked class="accent-cyan-400">
+            <span>Include Student QR Code</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="chk-marks-box" type="checkbox" checked class="accent-cyan-400">
+            <span>Include Marks / Sign Box</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 3. Student Selection -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">3. Select Students (<span id="selected-count">6</span>)</h2>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-select-all" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-200">Select All</button>
+            <button id="btn-clear-sel" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-semibold text-slate-300">Clear</button>
+            <button id="btn-open-paste" type="button" class="rounded-lg bg-blue-600/20 border border-blue-500/40 px-2 py-1 text-[11px] font-bold text-blue-300">+ Paste List</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <select id="flt-branch" class="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"></select>
+          <select id="flt-class" class="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"></select>
+          <select id="flt-slot" class="rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-white"></select>
+        </div>
+
+        <div id="student-list" class="max-h-56 space-y-1.5 overflow-y-auto pr-1 text-xs"></div>
+      </div>
+
+      <!-- Generate CTA -->
+      <div class="rounded-2xl border border-cyan-500/40 bg-slate-900 p-4 space-y-2.5">
+        <div id="gen-progress-wrap" class="hidden space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span id="gen-progress-text" class="font-semibold text-cyan-300">Building PDF...</span>
+            <span id="gen-progress-pct" class="font-mono font-bold text-cyan-300">0%</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="gen-progress-bar" class="h-full bg-cyan-400 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+        <button id="btn-generate-pdf" type="button" class="w-full rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 py-3 text-sm font-extrabold text-white shadow-lg transition hover:opacity-95">
+          Generate &amp; Download A4 PDF
+        </button>
+        <p id="gen-summary-note" class="text-center text-[11px] text-slate-400">Ready to build 6 personalized A4 sheets.</p>
+      </div>
+    </section>
+
+    <!-- RIGHT LIVE PREVIEW (7 cols) -->
+    <section class="lg:col-span-7">
+      <div class="sticky top-20 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Live A4 Print Layout Preview</h2>
+            <p id="preview-meta" class="text-[11px] text-slate-400">Previewing first selected student &bull; Exact A4 proportions</p>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <button id="btn-prev-stu" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-bold text-slate-200">&larr;</button>
+            <span id="preview-idx" class="font-mono text-[11px] text-slate-300 px-1">1 / 6</span>
+            <button id="btn-next-stu" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-bold text-slate-200">&rarr;</button>
+          </div>
+        </div>
+
+        <div class="flex justify-center overflow-hidden rounded-xl bg-slate-950/80 p-3 sm:p-5">
+          <div id="a4-preview-stage" class="a4-preview flex flex-col overflow-hidden rounded-sm border border-slate-300 p-4"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: CONNECT LIVE APPS SCRIPT -->
+  <div id="modal-sync" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 p-4">
+    <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-extrabold text-white">Connect Live Abrar Math Coaching Sheet</h3>
+        <button type="button" data-close="modal-sync" class="text-lg font-bold text-slate-400 hover:text-white">&times;</button>
+      </div>
+      <p class="text-slate-400">Pulls your live Students, Branches, Slots, and Exams directly from your existing Apps Script URL (read-only).</p>
+      <form id="form-live-sync" class="space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Apps Script /exec URL</label>
+          <input id="sync-url" type="url" required value="https://script.google.com/macros/s/AKfycbxXZO9t4kxhhxybQP42hFE4IL9zGWckqmqwBzMq3_2FaEQAAtBitQkM5ivyJWt0DKr6gA/exec" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Teacher Mobile</label>
+            <input id="sync-mobile" type="tel" required value="01616397272" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-300 mb-1">Teacher Password</label>
+            <input id="sync-pass" type="password" required placeholder="Your teacher PIN" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-white">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" data-close="modal-sync" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 font-semibold text-slate-200">Cancel</button>
+          <button id="btn-do-sync" type="submit" class="rounded-xl bg-emerald-500 px-4 py-2 font-extrabold text-slate-950">Fetch Students &amp; Exams</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PASTE / IMPORT STUDENT LIST -->
+  <div id="modal-paste" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-black/75 p-4">
+    <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 space-y-3 text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-extrabold text-white">Paste / Import Student List</h3>
+        <button type="button" data-close="modal-paste" class="text-lg font-bold text-slate-400 hover:text-white">&times;</button>
+      </div>
+      <p class="text-slate-400">One student per line: <span class="font-mono text-cyan-300">ID, Name, Class, Branch, Slot</span> (only Name is required).</p>
+      <textarea id="txt-paste-students" rows="6" placeholder="AMC-GEC-26-001, Sultanul Arefin, HSC 1st Year, GEC, Slot A&#10;AMC-GEC-26-002, Rafiul Islam, HSC 1st Year, GEC, Slot A" class="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-[11px] text-white"></textarea>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close="modal-paste" class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 font-semibold text-slate-200">Cancel</button>
+        <button id="btn-import-paste" type="button" class="rounded-xl bg-cyan-500 px-4 py-2 font-extrabold text-slate-950">Load Students</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  const SAMPLE_STUDENTS = [
+    { id: 'AMC-GEC-26-001', name: 'Sultanul Arefin', classYear: 'HSC 1st Year', branch: 'GEC', slot: 'Slot A' },
+    { id: 'AMC-GEC-26-002', name: 'Rafiul Islam', classYear: 'HSC 1st Year', branch: 'GEC', slot: 'Slot A' },
+    { id: 'AMC-GEC-26-003', name: 'Nusrat Jahan', classYear: 'HSC 1st Year', branch: 'GEC', slot: 'Slot B' },
+    { id: 'AMC-CBZ-26-004', name: 'Tahmid Hasan', classYear: 'HSC 2nd Year', branch: 'Chawkbazar', slot: 'Slot A' },
+    { id: 'AMC-CBZ-26-005', name: 'Farhana Akter', classYear: 'HSC 2nd Year', branch: 'Chawkbazar', slot: 'Slot B' },
+    { id: 'AMC-HT-26-006', name: 'Mahir Faisal', classYear: 'SSC 27', branch: 'Home Tuition', slot: 'Tuition 1' }
+  ];
+
+  const appState = {
+    mode: 'one_page', // 'admit_only' | 'one_page' | 'multi_page'
+    cardsPerPage: 4,
+    headerPct: 22,
+    showCutLine: true,
+    showPage2Tag: true,
+    showQr: true,
+    showMarksBox: true,
+    students: SAMPLE_STUDENTS.slice(),
+    selectedIds: new Set(SAMPLE_STUDENTS.map(s => s.id)),
+    exams: [],
+    branches: [
+      { name: 'GEC', address: 'Jahanara Mansion' },
+      { name: 'Chawkbazar', address: 'KB Plaza' }
+    ],
+    questionPdfBytes: null,
+    questionPdfName: '',
+    questionPdfPages: 0,
+    previewCursor: 0,
+    sourceLabel: 'Sample Batch'
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(showToast._tm);
+    showToast._tm = setTimeout(() => t.classList.add('hidden'), 3200);
+  }
+
+  function branchHeaderText(isHT) {
+    if (isHT) return 'Home Tuition Service • Mobile: 01616397272';
+    const b = appState.branches.map(x => x.address ? `${x.name} (${x.address})` : x.name).join(' • ');
+    return `${b} • Mobile: 01616397272`;
+  }
+
+  function filteredStudents() {
+    const fb = $('flt-branch').value;
+    const fc = $('flt-class').value;
+    const fs = $('flt-slot').value;
+    return appState.students.filter(s =>
+      (fb === 'ALL' || s.branch === fb) &&
+      (fc === 'ALL' || s.classYear === fc) &&
+      (fs === 'ALL' || s.slot === fs)
+    );
+  }
+
+  function activeSelectedStudents() {
+    return filteredStudents().filter(s => appState.selectedIds.has(s.id));
+  }
+
+  function syncFilters() {
+    const fill = (id, label, vals) => {
+      const el = $(id);
+      const prev = el.value;
+      const uniq = Array.from(new Set(vals.filter(Boolean)));
+      el.innerHTML = `<option value="ALL">${label}</option>` + uniq.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      if (Array.from(el.options).some(o => o.value === prev)) el.value = prev;
+    };
+    fill('flt-branch', 'All Branches', appState.students.map(s => s.branch));
+    fill('flt-class', 'All Classes', appState.students.map(s => s.classYear));
+    fill('flt-slot', 'All Slots', appState.students.map(s => s.slot));
+  }
+
+  function renderStudentList() {
+    const list = filteredStudents();
+    const box = $('student-list');
+    if (!list.length) {
+      box.innerHTML = '<p class="py-4 text-center text-slate-400">No students match this filter.</p>';
+    } else {
+      box.innerHTML = list.map(s => {
+        const checked = appState.selectedIds.has(s.id);
+        return `
+          <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border ${checked ? 'border-cyan-500/40 bg-cyan-500/10' : 'border-slate-800 bg-slate-950/60'} px-3 py-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <input type="checkbox" data-stu-id="${esc(s.id)}" ${checked ? 'checked' : ''} class="accent-cyan-400">
+              <div class="min-w-0">
+                <p class="truncate font-bold text-white">${esc(s.name)}</p>
+                <p class="truncate text-[10px] text-slate-400">${esc(s.id)} &bull; ${esc(s.classYear)} &bull; ${esc(s.branch)} &bull; ${esc(s.slot)}</p>
+              </div>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+    const sel = activeSelectedStudents();
+    $('selected-count').textContent = String(sel.length);
+    $('conn-badge').textContent = `${appState.sourceLabel} (${appState.students.length})`;
+    updateSummaryNote();
+    renderPreview();
+  }
+
+  function updateSummaryNote() {
+    const n = activeSelectedStudents().length;
+    const note = $('gen-summary-note');
+    if (!n) {
+      note.textContent = 'Select at least 1 student to generate PDF.';
+      return;
+    }
+    if (appState.mode === 'admit_only') {
+      const pages = Math.ceil(n / appState.cardsPerPage);
+      note.textContent = `Will generate ${pages} A4 page(s) with ${n} admit card(s) (${appState.cardsPerPage}/page).`;
+    } else if (appState.mode === 'one_page') {
+      note.textContent = appState.questionPdfBytes
+        ? `Will generate ${n} personalized 1-page A4 sheet(s) (Admit Header + Page 1 of "${appState.questionPdfName}").`
+        : `Upload a Question PDF (or click "Load Sample Math PDF") to combine with ${n} student(s).`;
+    } else {
+      const qPages = Math.max(1, appState.questionPdfPages || 2);
+      note.textContent = appState.questionPdfBytes
+        ? `Will generate ${n * qPages} A4 page(s) (${qPages} pages per student — Front Admit+Q1, Back Q2+).`
+        : `Upload a 2-page Question PDF (or click "Load Sample Math PDF") to generate front/back sheets for ${n} student(s).`;
+    }
+  }
+
+  function makeQrDataUrl(text) {
+    if (typeof qrcode === 'undefined') return '';
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(String(text));
+      qr.make();
+      const count = qr.getModuleCount();
+      const size = 140;
+      const cell = Math.floor(size / (count + 4));
+      const actual = cell * (count + 4);
+      const canvas = document.createElement('canvas');
+      canvas.width = actual;
+      canvas.height = actual;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, actual, actual);
+      ctx.fillStyle = '#0f172a';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) ctx.fillRect((c + 2) * cell, (r + 2) * cell, cell, cell);
+        }
+      }
+      return canvas.toDataURL('image/png');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function renderPreview() {
+    const sel = activeSelectedStudents();
+    const stage = $('a4-preview-stage');
+    if (!sel.length) {
+      $('preview-idx').textContent = '0 / 0';
+      stage.innerHTML = '<div class="m-auto text-center text-xs text-slate-500">Select at least one student to preview the A4 layout.</div>';
+      return;
+    }
+    if (appState.previewCursor >= sel.length) appState.previewCursor = 0;
+    if (appState.previewCursor < 0) appState.previewCursor = sel.length - 1;
+    const stu = sel[appState.previewCursor];
+    $('preview-idx').textContent = `${appState.previewCursor + 1} / ${sel.length}`;
+
+    const exTitle = $('inp-exam-title').value.trim() || 'Class Test';
+    const exSub = $('inp-exam-subject').value.trim() || 'Higher Mathematics';
+    const exDate = $('inp-exam-date').value.trim() || '';
+    const exMarks = $('inp-exam-marks').value.trim() || '';
+    const qrSrc = appState.showQr ? makeQrDataUrl(`AMC|${stu.id}|${stu.name}|${exTitle}`) : '';
+
+    if (appState.mode === 'admit_only') {
+      const count = appState.cardsPerPage;
+      const slice = sel.slice(appState.previewCursor, appState.previewCursor + count);
+      $('preview-meta').textContent = `Admit Card Only • ${count} cards per A4 page`;
+      stage.innerHTML = `<div class="grid h-full grid-cols-1 gap-2" style="grid-template-rows:repeat(${count},minmax(0,1fr));">` +
+        slice.map(s => {
+          const sQr = appState.showQr ? makeQrDataUrl(`AMC|${s.id}|${s.name}|${exTitle}`) : '';
+          return `
+            <div class="flex flex-col justify-between rounded border border-slate-800 p-2.5 text-[9px]">
+              <div class="flex items-start justify-between border-b border-slate-300 pb-1">
+                <div>
+                  <p class="font-extrabold tracking-wide text-slate-900 text-[10px]">ABRAR MATH COACHING &mdash; ADMIT CARD</p>
+                  <p class="text-[8px] text-slate-600">${esc(branchHeaderText(s.branch === 'Home Tuition'))}</p>
+                </div>
+                <span class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[8px] font-bold text-white">${esc(s.id)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 py-1">
+                <div class="space-y-0.5">
+                  <p><strong>Student:</strong> ${esc(s.name)}</p>
+                  <p><strong>Batch:</strong> ${esc(s.classYear)} &bull; ${esc(s.branch)} &bull; ${esc(s.slot)}</p>
+                  <p><strong>Exam:</strong> ${esc(exTitle)} (${esc(exSub)})</p>
+                  <p class="text-slate-600">${esc(exDate)} ${exMarks ? '• ' + esc(exMarks) : ''}</p>
+                </div>
+                ${sQr ? `<img src="${sQr}" alt="QR" class="h-11 w-11 shrink-0 border border-slate-300">` : ''}
+              </div>
+              <div class="flex items-center justify-between border-t border-dashed border-slate-300 pt-1 text-[8px] text-slate-600">
+                <span>Md. Nurul Abrar, Lecturer (Math)</span>
+                ${appState.showMarksBox ? '<span class="font-bold text-slate-800">Marks: _____ &nbsp; Sign: ________</span>' : '<span>Sign: ________</span>'}
+              </div>
+            </div>
+          `;
+        }).join('') + '</div>';
+      return;
+    }
+
+    const hdrPct = appState.headerPct;
+    const isMulti = appState.mode === 'multi_page';
+    $('preview-meta').textContent = `${isMulti ? '2-Page Front/Back' : '1-Page Combined'} • Top ${hdrPct}% Admit Header + Bottom ${100 - hdrPct}% Vector Question PDF`;
+
+    stage.innerHTML = `
+      <div class="flex flex-col justify-between rounded border border-slate-900 p-2.5 text-[9px]" style="height:${hdrPct}%;">
+        <div class="flex items-start justify-between border-b border-slate-300 pb-1">
+          <div>
+            <p class="text-[11px] font-extrabold text-slate-950">ABRAR MATH COACHING</p>
+            <p class="text-[8px] text-slate-600">Md. Nurul Abrar &bull; ${esc(branchHeaderText(stu.branch === 'Home Tuition'))}</p>
+          </div>
+          <span class="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-[8px] font-bold text-white">${esc(stu.id)}</span>
+        </div>
+        <div class="flex items-center justify-between gap-2 py-1">
+          <div class="space-y-0.5 leading-tight">
+            <p class="text-[10px]"><strong>Student:</strong> ${esc(stu.name)}</p>
+            <p><strong>Class/Batch:</strong> ${esc(stu.classYear)} &bull; ${esc(stu.branch)} (${esc(stu.slot)})</p>
+            <p><strong>Exam:</strong> ${esc(exTitle)} &bull; ${esc(exSub)}</p>
+            <p class="text-slate-600">${esc(exDate)} ${exMarks ? '• ' + esc(exMarks) : ''}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${appState.showMarksBox ? '<div class="rounded border border-slate-400 px-2 py-1 text-center text-[8px]"><p class="font-bold text-slate-700">OBTAINED</p><p class="mt-1 font-mono text-[10px] font-bold">___ / ___</p></div>' : ''}
+            ${qrSrc ? `<img src="${qrSrc}" alt="QR" class="h-12 w-12 border border-slate-300">` : ''}
+          </div>
+        </div>
+      </div>
+      ${appState.showCutLine ? '<div class="my-1.5 border-t border-dashed border-slate-400 text-center text-[7px] text-slate-400">QUESTION PAPER BELOW</div>' : '<div class="my-1"></div>'}
+      <div class="flex flex-1 flex-col items-center justify-center rounded border border-slate-200 bg-slate-50 p-4 text-center">
+        ${appState.questionPdfBytes
+          ? `<div class="space-y-1.5">
+              <span class="inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">PDF Ready (${appState.questionPdfPages} page${appState.questionPdfPages > 1 ? 's' : ''})</span>
+              <p class="text-xs font-extrabold text-slate-800">${esc(appState.questionPdfName)}</p>
+              <p class="text-[10px] text-slate-500">Page 1 of your uploaded PDF embeds here at 100% vector sharpness.</p>
+              ${isMulti && appState.questionPdfPages > 1 ? `<p class="text-[10px] font-semibold text-blue-700">+ Page 2${appState.questionPdfPages > 2 ? '–' + appState.questionPdfPages : ''} auto-attached on back${appState.showPage2Tag ? ' with "' + esc(stu.name) + ' • ' + esc(stu.id) + '" header tag' : ''}.</p>` : ''}
+            </div>`
+          : `<div class="space-y-1.5">
+              <p class="text-xs font-bold text-slate-700">Question Paper PDF Area (${100 - hdrPct}% of A4)</p>
+              <p class="text-[10px] text-slate-500">Upload your 1-page or 2-page PDF on the left — or click <strong>Load Sample Math PDF</strong> to test immediately.</p>
+            </div>`
+        }
+      </div>
+    `;
+  }
+
+  async function loadPdfFileBytes(bytes, name) {
+    try {
+      const doc = await PDFLib.PDFDocument.load(bytes);
+      const count = doc.getPageCount();
+      appState.questionPdfBytes = bytes;
+      appState.questionPdfName = name;
+      appState.questionPdfPages = count;
+      $('pdf-status-title').textContent = `Loaded: ${name}`;
+      $('pdf-status-sub').textContent = `${count} page${count > 1 ? 's' : ''} detected • Vector embedding ready`;
+      if (count >= 2 && appState.mode === 'one_page') {
+        setMode('multi_page');
+        showToast(`Loaded ${count}-page PDF — switched to 2-Page Front/Back mode!`);
+      } else {
+        showToast(`Loaded ${name} (${count} page${count > 1 ? 's' : ''})`);
+      }
+      updateSummaryNote();
+      renderPreview();
+    } catch (err) {
+      showToast('Could not read PDF file. Make sure it is not password-protected.');
+    }
+  }
+
+  async function buildSampleQuestionPdf() {
+    const doc = await PDFLib.PDFDocument.create();
+    const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+    const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const pagesToMake = appState.mode === 'multi_page' ? 2 : 1;
+
+    for (let p = 1; p <= pagesToMake; p++) {
+      const page = doc.addPage([595.28, 841.89]);
+      page.drawText(`Higher Mathematics — Sample Assessment Sheet (Page ${p} of ${pagesToMake})`, { x: 42, y: 790, size: 14, font: bold, color: PDFLib.rgb(0.06, 0.09, 0.16) });
+      page.drawLine({ start: { x: 42, y: 780 }, end: { x: 553, y: 780 }, thickness: 1, color: PDFLib.rgb(0.6, 0.65, 0.72) });
+      const lines = p === 1 ? [
+        'Section A: Short Creative Questions (Answer any 3 — 3 x 5 = 15 Marks)',
+        '',
+        '1. If A = [[2, -1], [3, 4]], find A^(-1) and verify that A * A^(-1) = I.',
+        '2. Find the equation of the circle passing through (1, 2), (3, -4) with center on x + y = 2.',
+        '3. Evaluate the limit:  lim (x -> 0)  [ (sin 5x - sin 3x) / x ].',
+        '4. If y = e^(ax) cos(bx), show that  y2 - 2a y1 + (a^2 + b^2) y = 0.',
+        '',
+        'Section B: Board Creative Question (15 Marks)',
+        '',
+        '5. Given the parabola y^2 = 12x and the line 3x - 2y + 6 = 0:',
+        '   (a) Find the vertex, focus, and equation of the directrix.                [3]',
+        '   (b) Determine the length of the chord intercepted by the line.           [6]',
+        '   (c) Find the area enclosed between the parabola and the line y = 2x.     [6]'
+      ] : [
+        'Section C: Multiple Choice Questions (Page 2 — 10 x 1 = 10 Marks)',
+        '',
+        '6. The determinant of the identity matrix I_3 is:',
+        '   (a) 0          (b) 1          (c) 3          (d) -1',
+        '',
+        '7. Derivative of ln(sin x) with respect to x is:',
+        '   (a) tan x      (b) cot x      (c) sec x      (d) csc x',
+        '',
+        '8. The eccentricity of a parabola is always equal to:',
+        '   (a) 0          (b) 1          (c) < 1        (d) > 1',
+        '',
+        '9. Value of integral from 0 to pi/2 of cos(x) dx is:',
+        '   (a) 0          (b) 1          (c) 2          (d) pi/2'
+      ];
+      let y = 745;
+      lines.forEach(ln => {
+        const isHeading = ln.startsWith('Section ');
+        page.drawText(ln, { x: 42, y, size: isHeading ? 12 : 10.5, font: isHeading ? bold : font, color: PDFLib.rgb(0.1, 0.14, 0.22) });
+        y -= isHeading ? 24 : 20;
+      });
+    }
+    const bytes = await doc.save();
+    await loadPdfFileBytes(bytes, `Sample_HigherMath_${pagesToMake}Page.pdf`);
+  }
+
+  function safeAscii(str) {
+    // Standard PDF Helvetica supports WinAnsi; strip non-WinAnsi safely so pdf-lib never throws
+    return String(str == null ? '' : str).replace(/[^\x20-\x7E\xA0-\xFF]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  async function drawAdmitBox(pdfDoc, page, opts) {
+    const { x, y, w, h, stu, font, bold, exTitle, exSub, exDate, exMarks } = opts;
+    const dark = PDFLib.rgb(0.06, 0.09, 0.16);
+    const muted = PDFLib.rgb(0.35, 0.4, 0.48);
+    const accent = PDFLib.rgb(0.02, 0.48, 0.65);
+
+    page.drawRectangle({ x, y, width: w, height: h, borderColor: dark, borderWidth: 1.1, color: PDFLib.rgb(1, 1, 1) });
+    // Top bar
+    const barH = Math.min(26, h * 0.22);
+    page.drawRectangle({ x, y: y + h - barH, width: w, height: barH, color: PDFLib.rgb(0.95, 0.97, 0.99) });
+    page.drawLine({ start: { x, y: y + h - barH }, end: { x: x + w, y: y + h - barH }, thickness: 0.7, color: PDFLib.rgb(0.78, 0.82, 0.88) });
+
+    const titleText = appState.mode === 'admit_only' ? 'ABRAR MATH COACHING — ADMIT CARD' : 'ABRAR MATH COACHING — ASSESSMENT SHEET';
+    page.drawText(safeAscii(titleText), { x: x + 10, y: y + h - barH + 8, size: 10, font: bold, color: dark });
+    const idLabel = safeAscii(stu.id);
+    const idW = bold.widthOfTextAtSize(idLabel, 8.5) + 12;
+    page.drawRectangle({ x: x + w - idW - 8, y: y + h - barH + 5, width: idW, height: 15, color: dark });
+    page.drawText(idLabel, { x: x + w - idW - 2, y: y + h - barH + 9, size: 8.5, font: bold, color: PDFLib.rgb(1, 1, 1) });
+
+    // Body details
+    let cy = y + h - barH - 14;
+    const lineGap = Math.max(11.5, Math.min(15, (h - barH - 22) / 4.2));
+    page.drawText(safeAscii(`Student: ${stu.name}`), { x: x + 10, y: cy, size: 10.5, font: bold, color: dark });
+    cy -= lineGap;
+    page.drawText(safeAscii(`Batch: ${stu.classYear}  |  ${stu.branch}  |  ${stu.slot}`), { x: x + 10, y: cy, size: 9, font, color: dark });
+    cy -= lineGap;
+    page.drawText(safeAscii(`Exam: ${exTitle} (${exSub})`), { x: x + 10, y: cy, size: 9, font: bold, color: accent });
+    cy -= lineGap;
+    const metaLine = [exDate, exMarks].filter(Boolean).join('  •  ');
+    if (metaLine) page.drawText(safeAscii(metaLine), { x: x + 10, y: cy, size: 8.5, font, color: muted });
+
+    // Footer strip
+    page.drawLine({ start: { x: x + 8, y: y + 18 }, end: { x: x + w - 8, y: y + 18 }, thickness: 0.4, color: PDFLib.rgb(0.82, 0.85, 0.9) });
+    page.drawText(safeAscii(`Md. Nurul Abrar, Lecturer (Math)  |  ${branchHeaderText(stu.branch === 'Home Tuition')}`), { x: x + 10, y: y + 6, size: 7.2, font, color: muted });
+
+    // QR + Marks box on right
+    let rightEdge = x + w - 10;
+    if (appState.showQr) {
+      const qrSize = Math.min(54, h - barH - 26);
+      const qrData = makeQrDataUrl(`AMC|${stu.id}|${stu.name}|${exTitle}`);
+      if (qrData && qrSize >= 28) {
+        const pngBytes = Uint8Array.from(atob(qrData.split(',')[1]), c => c.charCodeAt(0));
+        const qrImg = await pdfDoc.embedPng(pngBytes);
+        page.drawImage(qrImg, { x: rightEdge - qrSize, y: y + 23, width: qrSize, height: qrSize });
+        rightEdge -= (qrSize + 8);
+      }
+    }
+    if (appState.showMarksBox) {
+      const boxW = 76, boxH = Math.min(46, h - barH - 28);
+      if (boxH >= 26) {
+        page.drawRectangle({ x: rightEdge - boxW, y: y + 25, width: boxW, height: boxH, borderColor: muted, borderWidth: 0.7 });
+        page.drawText('MARKS / SIGN', { x: rightEdge - boxW + 10, y: y + 25 + boxH - 11, size: 7.2, font: bold, color: muted });
+        page.drawText('_____ / _____', { x: rightEdge - boxW + 10, y: y + 32, size: 8.5, font: bold, color: dark });
+      }
+    }
+  }
+
+  async function generateFinalPdf() {
+    const students = activeSelectedStudents();
+    if (!students.length) { showToast('Select at least 1 student first.'); return; }
+    if (appState.mode !== 'admit_only' && !appState.questionPdfBytes) {
+      showToast('Upload a Question Paper PDF first (or click Load Sample Math PDF).');
+      return;
+    }
+
+    const btn = $('btn-generate-pdf');
+    btn.disabled = true;
+    $('gen-progress-wrap').classList.remove('hidden');
+    const setProg = (done, total, msg) => {
+      const pct = Math.round((done / Math.max(1, total)) * 100);
+      $('gen-progress-text').textContent = msg;
+      $('gen-progress-pct').textContent = pct + '%';
+      $('gen-progress-bar').style.width = pct + '%';
+    };
+
+    try {
+      const outDoc = await PDFLib.PDFDocument.create();
+      const font = await outDoc.embedFont(PDFLib.StandardFonts.Helvetica);
+      const bold = await outDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+      const A4W = 595.28, A4H = 841.89, M = 24;
+
+      const exTitle = $('inp-exam-title').value.trim() || 'Class Test';
+      const exSub = $('inp-exam-subject').value.trim() || 'Higher Mathematics';
+      const exDate = $('inp-exam-date').value.trim() || '';
+      const exMarks = $('inp-exam-marks').value.trim() || '';
+
+      if (appState.mode === 'admit_only') {
+        const per = appState.cardsPerPage;
+        const gap = 12;
+        const cardH = (A4H - M * 2 - gap * (per - 1)) / per;
+        for (let i = 0; i < students.length; i += per) {
+          const page = outDoc.addPage([A4W, A4H]);
+          const chunk = students.slice(i, i + per);
+          for (let j = 0; j < chunk.length; j++) {
+            const y = A4H - M - (j + 1) * cardH - j * gap;
+            await drawAdmitBox(outDoc, page, {
+              x: M, y, w: A4W - M * 2, h: cardH,
+              stu: chunk[j], font, bold, exTitle, exSub, exDate, exMarks
+            });
+          }
+          setProg(Math.min(i + per, students.length), students.length, `Building admit cards (${Math.min(i + per, students.length)}/${students.length})...`);
+        }
+      } else {
+        const srcDoc = await PDFLib.PDFDocument.load(appState.questionPdfBytes);
+        const srcCount = srcDoc.getPageCount();
+        const pagesPerStu = appState.mode === 'one_page' ? 1 : srcCount;
+        // Embed source pages ONCE (keeps output PDF tiny & lightning-fast!)
+        const embeddedPages = [];
+        for (let p = 0; p < pagesPerStu; p++) {
+          embeddedPages.push(await outDoc.embedPage(srcDoc.getPage(p)));
+        }
+
+        const hdrH = (A4H - M * 2) * (appState.headerPct / 100);
+        const divGap = appState.showCutLine ? 14 : 6;
+        const qBoxH = (A4H - M * 2) - hdrH - divGap;
+        const qBoxW = A4W - M * 2;
+
+        for (let i = 0; i < students.length; i++) {
+          const stu = students[i];
+          // Page 1: Admit Header on top + Question Page 1 below
+          const page1 = outDoc.addPage([A4W, A4H]);
+          await drawAdmitBox(outDoc, page1, {
+            x: M, y: A4H - M - hdrH, w: qBoxW, h: hdrH,
+            stu, font, bold, exTitle, exSub, exDate, exMarks
+          });
+
+          if (appState.showCutLine) {
+            const ly = M + qBoxH + divGap / 2;
+            page1.drawLine({
+              start: { x: M, y: ly }, end: { x: A4W - M, y: ly },
+              thickness: 0.75, dashArray: [4, 4], color: PDFLib.rgb(0.55, 0.6, 0.68)
+            });
+          }
+
+          const ep1 = embeddedPages[0];
+          const scale1 = Math.min(qBoxW / ep1.width, qBoxH / ep1.height);
+          const drawW1 = ep1.width * scale1;
+          const drawH1 = ep1.height * scale1;
+          page1.drawPage(ep1, {
+            x: M + (qBoxW - drawW1) / 2,
+            y: M + (qBoxH - drawH1), // top-align cleanly right under divider
+            width: drawW1,
+            height: drawH1
+          });
+
+          // Page 2+: Additional Question Pages with subtle student tag on top
+          for (let p = 1; p < embeddedPages.length; p++) {
+            const pageN = outDoc.addPage([A4W, A4H]);
+            const topTagH = appState.showPage2Tag ? 22 : 0;
+            if (appState.showPage2Tag) {
+              pageN.drawText(
+                safeAscii(`${stu.name} (${stu.id})  •  ${stu.classYear} (${stu.branch})  •  ${exTitle} — Page ${p + 1}/${embeddedPages.length}`),
+                { x: M, y: A4H - M - 12, size: 8, font: bold, color: PDFLib.rgb(0.32, 0.37, 0.45) }
+              );
+              pageN.drawLine({ start: { x: M, y: A4H - M - 17 }, end: { x: A4W - M, y: A4H - M - 17 }, thickness: 0.5, color: PDFLib.rgb(0.75, 0.8, 0.86) });
+            }
+            const epN = embeddedPages[p];
+            const availH = A4H - M * 2 - topTagH;
+            const scaleN = Math.min(qBoxW / epN.width, availH / epN.height);
+            const dw = epN.width * scaleN;
+            const dh = epN.height * scaleN;
+            pageN.drawPage(epN, {
+              x: M + (qBoxW - dw) / 2,
+              y: M + (availH - dh),
+              width: dw,
+              height: dh
+            });
+          }
+          setProg(i + 1, students.length, `Generated ${i + 1} / ${students.length} students...`);
+        }
+      }
+
+      const pdfBytes = await outDoc.save();
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const slug = (exTitle || 'ExamPack').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 32);
+      a.href = url;
+      a.download = `AMC_${appState.mode}_${slug}_${students.length}stu.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      showToast(`PDF downloaded (${outDoc.getPageCount()} A4 pages)!`);
+    } catch (err) {
+      showToast('PDF error: ' + (err && err.message ? err.message : 'Unknown error'));
+    } finally {
+      btn.disabled = false;
+      setTimeout(() => $('gen-progress-wrap').classList.add('hidden'), 1800);
+    }
+  }
+
+  function setMode(mode) {
+    appState.mode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      const active = b.dataset.mode === mode;
+      b.className = 'mode-btn rounded-xl border p-2.5 text-left transition ' + (active
+        ? 'border-cyan-400 bg-cyan-500/15'
+        : 'border-slate-700 bg-slate-800/70 hover:border-cyan-400');
+      const title = b.querySelector('p');
+      if (title) title.className = 'font-bold ' + (active ? 'text-cyan-300' : 'text-white');
+    });
+    $('opt-admit-only').classList.toggle('hidden', mode !== 'admit_only');
+    $('opt-question-upload').classList.toggle('hidden', mode === 'admit_only');
+    updateSummaryNote();
+    renderPreview();
+  }
+
+  // Event wiring
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  $('sel-cards-per-page').addEventListener('change', e => { appState.cardsPerPage = Number(e.target.value) || 4; updateSummaryNote(); renderPreview(); });
+  $('rng-header-pct').addEventListener('input', e => { appState.headerPct = Number(e.target.value) || 22; $('lbl-header-pct').textContent = appState.headerPct + '%'; renderPreview(); });
+  $('chk-cut-line').addEventListener('change', e => { appState.showCutLine = e.target.checked; renderPreview(); });
+  $('chk-page2-tag').addEventListener('change', e => { appState.showPage2Tag = e.target.checked; renderPreview(); });
+  $('chk-qr').addEventListener('change', e => { appState.showQr = e.target.checked; renderPreview(); });
+  $('chk-marks-box').addEventListener('change', e => { appState.showMarksBox = e.target.checked; renderPreview(); });
+
+  ['inp-exam-title', 'inp-exam-subject', 'inp-exam-date', 'inp-exam-marks'].forEach(id => {
+    $(id).addEventListener('input', renderPreview);
+  });
+
+  ['flt-branch', 'flt-class', 'flt-slot'].forEach(id => {
+    $(id).addEventListener('change', () => { appState.previewCursor = 0; renderStudentList(); });
+  });
+
+  $('student-list').addEventListener('change', e => {
+    const cb = e.target.closest('input[data-stu-id]');
+    if (!cb) return;
+    const id = cb.dataset.stuId;
+    if (cb.checked) appState.selectedIds.add(id); else appState.selectedIds.delete(id);
+    renderStudentList();
+  });
+
+  $('btn-select-all').addEventListener('click', () => {
+    filteredStudents().forEach(s => appState.selectedIds.add(s.id));
+    renderStudentList();
+  });
+  $('btn-clear-sel').addEventListener('click', () => {
+    filteredStudents().forEach(s => appState.selectedIds.delete(s.id));
+    renderStudentList();
+  });
+
+  $('btn-prev-stu').addEventListener('click', () => { appState.previewCursor--; renderPreview(); });
+  $('btn-next-stu').addEventListener('click', () => { appState.previewCursor++; renderPreview(); });
+
+  $('btn-pick-pdf').addEventListener('click', () => $('input-question-pdf').click());
+  $('input-question-pdf').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const buf = await f.arrayBuffer();
+    await loadPdfFileBytes(new Uint8Array(buf), f.name);
+    e.target.value = '';
+  });
+  $('btn-sample-pdf').addEventListener('click', buildSampleQuestionPdf);
+
+  const dz = $('pdf-dropzone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drop-active'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drop-active'));
+  dz.addEventListener('drop', async e => {
+    e.preventDefault();
+    dz.classList.remove('drop-active');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && f.type === 'application/pdf') {
+      const buf = await f.arrayBuffer();
+      await loadPdfFileBytes(new Uint8Array(buf), f.name);
+    } else {
+      showToast('Please drop a PDF file.');
+    }
+  });
+
+  $('btn-generate-pdf').addEventListener('click', generateFinalPdf);
+
+  // Modals
+  $('btn-open-sync').addEventListener('click', () => $('modal-sync').classList.remove('hidden'));
+  $('btn-open-paste').addEventListener('click', () => $('modal-paste').classList.remove('hidden'));
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => $(btn.dataset.close).classList.add('hidden'));
+  });
+
+  // Live Apps Script sync
+  $('form-live-sync').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = $('sync-url').value.trim();
+    const mobile = $('sync-mobile').value.trim();
+    const password = $('sync-pass').value;
+    const btn = $('btn-do-sync');
+    btn.disabled = true;
+    btn.textContent = 'Connecting...';
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'teacherLogin', mobile, password, includeSync: true })
+      });
+      const data = await resp.json();
+      if (!data || !data.ok) {
+        showToast((data && data.error) || 'Login failed — check PIN');
+        return;
+      }
+      if (Array.isArray(data.students) && data.students.length) {
+        appState.students = data.students.map(s => ({
+          id: String(s.id || ''),
+          name: String(s.name || ''),
+          classYear: String(s.classYear || ''),
+          branch: String(s.branch || ''),
+          slot: String(s.slot || '')
+        }));
+        appState.selectedIds = new Set(appState.students.map(s => s.id));
+      }
+      if (data.config && Array.isArray(data.config.branches) && data.config.branches.length) {
+        appState.branches = data.config.branches;
+      }
+      if (Array.isArray(data.exams) && data.exams.length) {
+        appState.exams = data.exams;
+        const exSel = $('sel-live-exam');
+        exSel.innerHTML = '<option value="">Pick Live Exam...</option>' +
+          data.exams.slice().reverse().slice(0, 20).map(ex => `<option value="${esc(ex.examId || ex.id)}">${esc(ex.title)}</option>`).join('');
+        exSel.classList.remove('hidden');
+      }
+      appState.sourceLabel = 'Live Sheet';
+      $('conn-badge').className = 'rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300';
+      $('modal-sync').classList.add('hidden');
+      syncFilters();
+      renderStudentList();
+      showToast(`Synced ${appState.students.length} students from Live Sheet!`);
+    } catch (_) {
+      showToast('Could not reach Apps Script from this preview. Save/host this HTML file to connect live.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Fetch Students & Exams';
+    }
+  });
+
+  $('sel-live-exam').addEventListener('change', e => {
+    const ex = appState.exams.find(x => String(x.examId || x.id) === String(e.target.value));
+    if (!ex) return;
+    $('inp-exam-title').value = ex.title || '';
+    $('inp-exam-subject').value = ex.subject || 'Higher Mathematics';
+    $('inp-exam-date').value = String(ex.dateTime || '').replace('T', ' ');
+    const max = (Number(ex.cqMax) || 0) + (Number(ex.mcqMax) || 0) + (Number(ex.pracMax) || 0);
+    if (max > 0) $('inp-exam-marks').value = `Full Marks: ${max}`;
+    if (ex.branch && ex.branch !== 'ALL') $('flt-branch').value = ex.branch;
+    if (ex.classYear && ex.classYear !== 'ALL') $('flt-class').value = ex.classYear;
+    if (ex.slot && ex.slot !== 'ALL') $('flt-slot').value = ex.slot;
+    renderStudentList();
+  });
+
+  // Paste student list import
+  $('btn-import-paste').addEventListener('click', () => {
+    const raw = $('txt-paste-students').value.trim();
+    if (!raw) { showToast('Paste at least one student line first.'); return; }
+    const rows = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map((line, i) => {
+      const p = line.split(',').map(x => x.trim());
+      if (p.length === 1) return { id: `AMC-${String(i + 1).padStart(3, '0')}`, name: p[0], classYear: 'HSC 1st Year', branch: 'GEC', slot: 'Slot A' };
+      return {
+        id: p[0] || `AMC-${String(i + 1).padStart(3, '0')}`,
+        name: p[1] || p[0],
+        classYear: p[2] || 'HSC 1st Year',
+        branch: p[3] || 'GEC',
+        slot: p[4] || 'Slot A'
+      };
+    });
+    appState.students = rows;
+    appState.selectedIds = new Set(rows.map(s => s.id));
+    appState.sourceLabel = 'Imported';
+    $('modal-paste').classList.add('hidden');
+    syncFilters();
+    renderStudentList();
+    showToast(`Loaded ${rows.length} student(s)!`);
+  });
+
+  // Init
+  syncFilters();
+  setMode('one_page');
+  renderStudentList();
+})();
+</script>
+</body>
+</html>
