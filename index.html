@@ -124,6 +124,13 @@
     </div>
   </div>
 </header>
+<!-- In-App APK Update Banner (shown automatically when a newer APK version is set in Settings) -->
+<div id="apk-update-banner" class="no-print hidden bg-gradient-to-r from-blue-600 to-cyan-500 text-white px-4 py-2 text-xs">
+  <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+    <span id="apk-update-text" class="font-bold">&#128640; New App Update Available</span>
+    <a id="apk-update-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-slate-950 text-cyan-300 font-extrabold">Download Update &rarr;</a>
+  </div>
+</div>
 
 <!-- AUTO INSTALL APP BANNER -->
 <div id="install-app-banner" class="no-print hidden bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-4 py-2 text-xs">
@@ -324,12 +331,20 @@
         <button id="btn-start-new-month" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold whitespace-nowrap">Start New Month</button>
         <button id="btn-open-batch-charge" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">+ Batch Charge</button>
         <button id="btn-notify-all-due" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold whitespace-nowrap">&#128276; Notify Due</button>
+        <button id="btn-monthly-summary-pdf" type="button" class="px-3 py-1.5 rounded-xl surface-2 border border-emerald-500/40 text-emerald-300 text-xs font-bold whitespace-nowrap">&#128202; Monthly PDF</button>
         <select id="fee-filter-status" class="inp text-xs border rounded-xl px-3 py-1.5">
         <option value="ALL">All</option>
         <option value="DUE">Due Only</option>
         <option value="PAID">Paid Only</option>
       </select>
       </div>
+    </div>
+    <div id="pending-bkash-wrap" class="hidden surface border border-pink-500/40 rounded-2xl p-3.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-xs font-bold text-pink-400">&#128179; Pending bKash Verifications</p>
+        <span id="pending-bkash-count" class="mono text-[10px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 font-bold">0</span>
+      </div>
+      <div id="pending-bkash-list" class="space-y-2"></div>
     </div>
     <div id="fees-list" class="space-y-2.5"></div>
   </section>
@@ -432,6 +447,17 @@
       </div>
       <div id="exam-manage-list" class="space-y-2"></div>
     </div>
+
+    <div id="exam-weak-wrap" class="surface border border-rose-500/30 rounded-2xl p-4 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-rose-400">&#9888;&#65039; Needs Attention (&lt;50% Score)</h3>
+          <p class="text-[11px] muted">Students scoring below 50% in the selected/latest exam</p>
+        </div>
+        <span id="exam-weak-meta" class="mono text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">0 students</span>
+      </div>
+      <div id="exam-weak-list" class="space-y-1.5 text-xs"></div>
+    </div>
   </section>
 
   <!-- TAB: STUDY MATERIALS (NOTES, Q&A & YOUTUBE VIDEOS) -->
@@ -443,7 +469,7 @@
           <p class="text-[11px] muted">Upload PDFs directly to Google Drive &amp; attach YouTube lectures by Paper &amp; Chapter</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22.5</span>
+          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22.7</span>
           <span id="mat-total-badge" class="mono text-[10px] bg-cyan-500/20 text-cyan-300 px-2.5 py-1 rounded-full font-bold">0 items</span>
           <button id="btn-refresh-mat-counts" type="button" class="px-2.5 py-1.5 rounded-xl surface-2 border text-xs font-semibold text-emerald-300" title="Refresh live download counts">&#8635; Counts</button>
           <button id="btn-toggle-mat-form" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold">+ Add Material</button>
@@ -622,11 +648,15 @@
       <select id="student-portal-select" class="inp mt-1 text-sm font-bold border rounded-xl px-3 py-2"></select>
     </div>
     <div class="flex flex-wrap gap-2">
+      <button id="btn-stu-refresh" type="button" class="surface-2 border px-3 py-2 rounded-xl text-xs font-semibold text-cyan-300" title="Refresh latest data">&#8635; Refresh</button>
       <button id="btn-stu-alerts" type="button" class="relative surface-2 border border-amber-500/40 px-3 py-2 rounded-xl text-xs font-bold text-amber-300 flex items-center gap-1.5">&#128276; Alerts <span id="stu-alerts-badge" class="hidden mono text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500 text-white font-extrabold">0</span></button>
       <button id="btn-stu-admission-pdf" class="surface-2 border px-3 py-2 rounded-xl text-xs font-semibold">Admission PDF</button>
       <button id="btn-stu-marksheet-pdf" class="bg-cyan-500 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold">Marksheet PDF</button>
     </div>
   </section>
+
+  <!-- Always-Visible Batch Routine, bKash & Contact Card -->
+  <section id="student-routine-card" class="surface border border-blue-500/30 rounded-2xl p-4 text-xs space-y-2"></section>
 
   <section class="surface border border-cyan-500/30 rounded-2xl p-4 space-y-2">
     <div class="flex items-center justify-between">
@@ -686,13 +716,21 @@
   </section>
 
   <section class="surface border rounded-2xl p-4 space-y-3">
-    <h2 class="text-sm font-bold text-white-adapt">My Exam Scores</h2>
+    <div class="flex items-center justify-between gap-2">
+      <h2 class="text-sm font-bold text-white-adapt">My Exam Scores &amp; Progress</h2>
+      <span id="student-avg-badge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 font-bold hidden"></span>
+    </div>
+    <div id="student-marks-chart" class="hidden surface-2 border rounded-xl p-3"></div>
     <div id="student-marks-list" class="space-y-2"></div>
   </section>
 
-  <section class="surface border rounded-2xl p-4 space-y-2">
-    <h2 class="text-sm font-bold text-white-adapt">Monthly Fee &amp; Charges</h2>
+  <section class="surface border rounded-2xl p-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-sm font-bold text-white-adapt">Monthly Fee &amp; Charges</h2>
+      <button id="btn-open-bkash-modal" type="button" class="px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-bold">&#128179; Submit bKash Payment Proof</button>
+    </div>
     <div id="student-fee-detail" class="text-xs muted space-y-1"></div>
+    <div id="student-bkash-history" class="space-y-1.5 text-xs"></div>
   </section>
 </main>
 
@@ -1048,7 +1086,70 @@
           <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-blue-600 text-white font-bold">+ Add Home Tuition</button>
         </form>
       </div>
+
+      <!-- Automation & Weekly Drive Backup -->
+      <div class="surface-2 border border-emerald-500/30 rounded-xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="font-bold text-emerald-300">&#9881;&#65039; Zero-Maintenance Automation</p>
+          <span id="cfg-last-backup" class="mono text-[10px] muted"></span>
+        </div>
+        <label class="flex items-center gap-2 cursor-pointer"><input id="cfg-auto-rollover" type="checkbox" class="rounded"> <span>Auto Monthly Fee Rollover (1st of every month)</span></label>
+        <label class="flex items-center gap-2 cursor-pointer"><input id="cfg-auto-due" type="checkbox" class="rounded"> <span>Auto Due Reminder Push (5th &amp; 12th of every month)</span></label>
+        <label class="flex items-center gap-2 cursor-pointer"><input id="cfg-auto-backup" type="checkbox" class="rounded" checked> <span>Automatic Weekly Drive Backup (Fridays, keeps last 8)</span></label>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="btn-save-auto-cfg" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold">Save Automation</button>
+          <button id="btn-install-triggers" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold">Enable Auto Triggers</button>
+          <button id="btn-backup-now" type="button" class="px-3 py-1.5 rounded-xl surface border font-semibold">Backup Now</button>
+        </div>
+      </div>
+
+      <!-- Year-End Bulk Class Promotion / Graduation -->
+      <div class="surface-2 border border-amber-500/30 rounded-xl p-3 space-y-2">
+        <p class="font-bold text-amber-300">&#127891; Year-End Bulk Class Promotion / Graduation</p>
+        <div class="grid grid-cols-2 gap-2">
+          <select id="promo-from-class" class="inp border rounded-xl px-2.5 py-1.5"></select>
+          <select id="promo-to-class" class="inp border rounded-xl px-2.5 py-1.5"></select>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span id="promo-preview" class="text-[11px] muted">Select classes to preview</span>
+          <button id="btn-bulk-promote" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">Promote Batch</button>
+        </div>
+      </div>
+
+      <!-- In-App APK Update Banner -->
+      <div class="surface-2 border border-blue-500/30 rounded-xl p-3 space-y-2">
+        <p class="font-bold text-blue-300">&#128640; In-App APK Update Banner (Optional)</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="cfg-latest-ver" type="text" placeholder="3.22.7" class="inp border rounded-xl px-2.5 py-1.5 mono">
+          <input id="cfg-apk-url" type="url" placeholder="https://drive.google.com/... or GitHub APK link" class="inp sm:col-span-2 border rounded-xl px-2.5 py-1.5">
+        </div>
+        <button id="btn-save-apk-cfg" type="button" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold">Save Update Banner</button>
+      </div>
     </div>
+  </div>
+</div>
+
+<!-- MODAL: STUDENT BKASH PAYMENT PROOF -->
+<div id="modal-bkash-proof" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+  <div class="surface border border-pink-500/40 rounded-2xl max-w-md w-full p-5 space-y-3 text-xs">
+    <div class="flex items-center justify-between border-b border-slate-700/40 pb-2">
+      <h2 class="text-base font-bold text-pink-400">&#128179; Submit bKash Payment Proof</h2>
+      <button data-close="modal-bkash-proof" class="muted text-lg font-bold">&times;</button>
+    </div>
+    <div class="surface-2 border rounded-xl p-3 space-y-1">
+      <p class="font-bold text-white-adapt">bKash Send Money: <span class="mono text-pink-400">01670397272</span></p>
+      <p class="muted">After sending your fee via bKash, enter the TrxID below so Sir can verify &amp; credit your ledger in 1 tap.</p>
+    </div>
+    <form id="form-bkash-proof" class="space-y-2.5">
+      <input id="bkash-amount" required type="number" min="1" placeholder="Amount Sent (BDT)" class="inp w-full border rounded-xl px-3 py-2 font-semibold">
+      <input id="bkash-trxid" required type="text" placeholder="bKash TrxID (e.g. BJA8X9K2M1)" class="inp w-full border rounded-xl px-3 py-2 mono uppercase">
+      <input id="bkash-last4" type="text" maxlength="15" placeholder="Sender bKash Last 4 Digits (optional)" class="inp w-full border rounded-xl px-3 py-2">
+      <input id="bkash-note" type="text" maxlength="120" placeholder="Note (e.g. December Fee — optional)" class="inp w-full border rounded-xl px-3 py-2">
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close="modal-bkash-proof" class="surface-2 border px-3 py-2 rounded-xl font-semibold">Cancel</button>
+        <button id="btn-submit-bkash-proof" type="submit" class="px-4 py-2 rounded-xl bg-pink-600 text-white font-bold">Submit for Approval</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -1738,7 +1839,13 @@
     const full = !!(opts && opts.replaceAll);
     if (data.config) {
       ['classes', 'slots', 'homeTuitions'].forEach(k => { if (Array.isArray(data.config[k]) && data.config[k].length) state.config[k] = data.config[k]; });
-      if (data.config.lastRolloverMonth) state.config.lastRolloverMonth = data.config.lastRolloverMonth;
+      ['lastRolloverMonth', 'lastAutoDueDate', 'lastBackupAt', 'latestApkVersion', 'apkDownloadUrl'].forEach(k => {
+        if (data.config[k] !== undefined) state.config[k] = data.config[k];
+      });
+      ['autoRollover', 'autoDueReminder', 'autoBackup'].forEach(k => {
+        if (data.config[k] !== undefined) state.config[k] = !!data.config[k];
+      });
+      if (typeof renderApkUpdateBanner === 'function') renderApkUpdateBanner();
     }
     if (Array.isArray(data.pendingAdmissions)) state.pendingAdmissions = data.pendingAdmissions;
     if (Array.isArray(data.students) && (data.students.length || full)) {
@@ -1788,6 +1895,15 @@
     }
     if (Array.isArray(data.alerts)) {
       state.alerts = data.alerts;
+    }
+    if (data.examStats && typeof data.examStats === 'object') {
+      state.examStats = data.examStats;
+    }
+    if (Array.isArray(data.pendingPayments)) {
+      state.pendingPayments = data.pendingPayments;
+    }
+    if (Array.isArray(data.myPendingPayments)) {
+      state.myPendingPayments = data.myPendingPayments;
     }
     if (data.fcmStatus) {
       state.fcmStatus = data.fcmStatus;
@@ -2119,6 +2235,7 @@
 
   function renderFeesTab(list) {
     updateRolloverButton();
+    if (typeof renderPendingBkash === 'function') renderPendingBkash();
     const filter = document.getElementById('fee-filter-status').value;
     const rows = list.filter(s => {
       const l = calcLedger(s);
@@ -2156,6 +2273,7 @@
   }
 
   function renderExamManageList() {
+    if (typeof renderExamWeakPanel === 'function') renderExamWeakPanel();
     const box = document.getElementById('exam-manage-list');
     if (!box) return;
     const now = Date.now();
@@ -2300,8 +2418,23 @@
     const l = calcLedger(s);
     const presentDays = Object.values(s.attendance || {}).filter(v => v === 'P').length;
 
+    const nowMs = Date.now();
+    const EXAM_HIDE_AFTER_MS = 24 * 60 * 60 * 1000;      // Auto-hide past exam alarms 24 hours after exam time
+    const NOTICE_HIDE_AFTER_MS = 7 * 24 * 60 * 60 * 1000; // Auto-hide past notices 7 days after notice time
+    const parseLocalMs = (v) => {
+      if (!v) return NaN;
+      const d = new Date(String(v).trim().replace(' ', 'T'));
+      return isNaN(d.getTime()) ? NaN : d.getTime();
+    };
+
     const relevantExams = examsForStudent(s);
-    document.getElementById('student-alarms-list').innerHTML = relevantExams.filter(e => !isExamArchived(e)).map(e => {
+    const activeUpcomingExams = relevantExams.filter(e => {
+      if (isExamArchived(e)) return false;
+      const exMs = parseLocalMs(e.dateTime);
+      return isNaN(exMs) || (nowMs - exMs) <= EXAM_HIDE_AFTER_MS;
+    }).sort((a, b) => (parseLocalMs(a.dateTime) || 0) - (parseLocalMs(b.dateTime) || 0));
+
+    document.getElementById('student-alarms-list').innerHTML = activeUpcomingExams.map(e => {
       const dt = new Date(e.dateTime);
       const alarmTime = e.alarmTime ? new Date(e.alarmTime) : new Date(dt.getTime() - 12 * 60 * 60 * 1000);
       return `
@@ -2315,10 +2448,17 @@
       `;
     }).join('') || '<p class="text-xs muted">No upcoming exams.</p>';
 
-    const stuNotices = (state.notices || []).filter(n => noticeForStudent(n, s));
+    const allStuNotices = (state.notices || []).filter(n => noticeForStudent(n, s))
+      .sort((a, b) => (parseLocalMs(b.dateTime || b.createdAt) || 0) - (parseLocalMs(a.dateTime || a.createdAt) || 0));
+    const recentNotices = allStuNotices.filter(n => {
+      const nMs = parseLocalMs(n.dateTime || n.createdAt);
+      return isNaN(nMs) || (nowMs - nMs) <= NOTICE_HIDE_AFTER_MS;
+    });
+    const olderNoticeCount = allStuNotices.length - recentNotices.length;
+    const noticesToShow = window._showOlderStuNotices ? allStuNotices : recentNotices;
     const snBox = document.getElementById('student-notices-list');
     if (snBox) {
-      snBox.innerHTML = stuNotices.map(n => `
+      const cardsHtml = noticesToShow.map(n => `
         <div class="surface-2 border rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
             <p class="font-bold text-white-adapt">${esc(n.title)}</p>
@@ -2329,7 +2469,18 @@
             ${safeUrl(n.videoUrl) ? `<a href="${esc(safeUrl(n.videoUrl))}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-cyan-500 text-slate-950 font-bold">Watch Video &rarr;</a>` : ''}
           </div>
         </div>
-      `).join('') || '<p class="text-xs muted">No coaching notices right now.</p>';
+      `).join('') || '<p class="text-xs muted">No recent coaching notices.</p>';
+      const toggleHtml = olderNoticeCount > 0
+        ? `<div class="pt-1 text-right"><button type="button" id="btn-toggle-older-notices" class="text-[11px] font-semibold text-amber-300/90 hover:underline">${window._showOlderStuNotices ? 'Hide older notices' : ('Show ' + olderNoticeCount + ' older notice' + (olderNoticeCount > 1 ? 's' : ''))}</button></div>`
+        : '';
+      snBox.innerHTML = cardsHtml + toggleHtml;
+      const togBtn = document.getElementById('btn-toggle-older-notices');
+      if (togBtn) {
+        togBtn.addEventListener('click', () => {
+          window._showOlderStuNotices = !window._showOlderStuNotices;
+          renderStudentView();
+        });
+      }
     }
     updateStudentAlertsBadge(s);
     renderStudentMaterials(s);
@@ -2340,13 +2491,9 @@
       <div class="surface border rounded-2xl p-3"><p class="text-[11px] muted">Fines</p><p class="text-base font-bold text-rose-400 mt-1">${l.fine} BDT</p></div>
       <div class="surface border rounded-2xl p-3"><p class="text-[11px] muted">Total Due</p><p class="text-base font-bold ${l.due > 0 ? 'text-amber-400' : 'text-emerald-400'} mt-1">${l.due} BDT</p></div>
     `;
-    document.getElementById('student-marks-list').innerHTML = examsForStudent(s).map(e => {
-      const sc = (e.scores || {})[s.id];
-      const abs = isScoreAbsent(sc);
-      const total = sc ? (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0) : '—';
-      const maxTotal = (Number(e.cqMax) || 0) + (Number(e.mcqMax) || 0) + (Number(e.pracMax) || 0);
-      return `<div class="flex justify-between border-b border-slate-700/40 pb-2 text-xs"><span>${esc(e.title)}</span><span class="mono font-bold ${abs ? 'text-rose-400' : 'text-cyan-400'}">${abs ? 'Absent' : (total + ' / ' + maxTotal)}</span></div>`;
-    }).join('');
+    if (typeof renderStudentRoutineCard === 'function') renderStudentRoutineCard(s);
+    if (typeof renderStudentMarksAndChart === 'function') renderStudentMarksAndChart(s);
+    if (typeof renderStudentBkashHistory === 'function') renderStudentBkashHistory(s);
     document.getElementById('student-fee-detail').innerHTML = `
       <p>Previous Due: <strong class="text-white-adapt">${l.prevDue} BDT</strong></p>
       <p>${l.isExamOnly ? 'Exam Batch (Per Exam — No Monthly Fee)' : l.isCycle ? `Tuition (${l.cycleTarget}-Day Cycle &bull; ${l.presentCount}/${l.cycleTarget} Done)` : `Monthly Fee (${s.monthlyFee} - ${s.scholarship} Schol)`}: <strong class="text-white-adapt">${l.netFee} BDT</strong></p>
@@ -2828,14 +2975,16 @@
       const abs = isScoreAbsent(sc);
       const tot = sc ? (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0) : 0;
       const max = (Number(e.cqMax) || 0) + (Number(e.mcqMax) || 0) + (Number(e.pracMax) || 0);
-      return `<tr><td class="p-2 border-b">${esc(e.title)}</td><td class="p-2 border-b">${esc(e.type)}</td><td class="p-2 border-b mono">${abs ? '<strong style="color:#be123c;">Absent</strong>' : (tot + ' / ' + max)}</td></tr>`;
-    }).join('') : '<tr><td colspan="3" class="p-2 text-center">No exams recorded for this class/slot yet.</td></tr>';
+      const st = getExamStatFor(e, s.id);
+      const meta = st ? ('High: ' + st.highest + ' | Avg: ' + st.average + (st.rank ? ' | Rank #' + st.rank + '/' + st.totalRanked : '')) : '—';
+      return `<tr><td class="p-2 border-b">${esc(e.title)}</td><td class="p-2 border-b">${esc(e.type)}</td><td class="p-2 border-b mono">${abs ? '<strong style="color:#be123c;">Absent</strong>' : (tot + ' / ' + max)}</td><td class="p-2 border-b mono text-[10px]">${esc(meta)}</td></tr>`;
+    }).join('') : '<tr><td colspan="4" class="p-2 text-center">No exams recorded for this class/slot yet.</td></tr>';
     const html = `
       <div class="space-y-4 text-xs">
         ${pdfHeaderHtml("Result Marksheet", '<div id="pdf-qr-target"></div>', s.branch === 'Home Tuition')}
         <p><strong>Student:</strong> ${esc(s.name)} (<span class="mono">${esc(s.id)}</span>) &bull; ${esc(s.classYear)} &bull; ${formatStudentSlot(s)}</p>
         <div class="overflow-x-auto"><table class="w-full text-[11px] border border-slate-300">
-          <thead><tr style="background-color:#f1f5f9 !important;color:#0f172a !important;"><th class="p-2 text-left border-b">Exam</th><th class="p-2 text-left border-b">Type</th><th class="p-2 text-left border-b">Score</th></tr></thead>
+          <thead><tr style="background-color:#f1f5f9 !important;color:#0f172a !important;"><th class="p-2 text-left border-b">Exam</th><th class="p-2 text-left border-b">Type</th><th class="p-2 text-left border-b">Score</th><th class="p-2 text-left border-b">Batch Stats &amp; Rank</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>
         <p>Attendance: ${Object.values(s.attendance || {}).filter(v => v === 'P').length} Present, ${l.absentCount} Absent (${l.fine} BDT Fine).</p>
@@ -3146,6 +3295,7 @@
             if (d && d.ok) {
               sessionToken = d.token;
               saveAutoSession({ role: 'teacher', mobile: mob, token: d.token, savedAt: Date.now() });
+              if (typeof CoachingBridge !== 'undefined' && CoachingBridge.registerTeacherForPush) CoachingBridge.registerTeacherForPush(scriptUrl(), d.token);
               if (state.outbox && state.outbox.length) {
                 await flushOutbox();
                 syncTeacherFromSheet();
@@ -3173,6 +3323,7 @@
         sessionToken = d.token;
         await rememberLocalLogin(mob, pass);
         saveAutoSession({ role: 'teacher', mobile: mob, token: d.token, savedAt: Date.now() });
+        if (typeof CoachingBridge !== 'undefined' && CoachingBridge.registerTeacherForPush) CoachingBridge.registerTeacherForPush(scriptUrl(), d.token);
       } else {
         showToast((d && d.error) || 'Invalid teacher mobile or password');
         return;
@@ -3197,6 +3348,9 @@
     clearAutoSession();
     if (typeof CoachingBridge !== 'undefined' && CoachingBridge.clearGuardianForAlerts) {
       CoachingBridge.clearGuardianForAlerts();
+    }
+    if (typeof CoachingBridge !== 'undefined' && CoachingBridge.clearTeacherForPush) {
+      CoachingBridge.clearTeacherForPush();
     }
     enterTeacherMode();                                   // leaves guardian data behind; teacher copy untouched
     document.getElementById('login-guardian-wa').value = ''; document.getElementById('login-student-id').value = '';
@@ -5473,6 +5627,546 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
         showToast('Material deleted');
       }
     });
+  })();
+
+  /* ---------- Final Edition v3.22.7 Helpers & Handlers ---------- */
+  const APP_VERSION = '3.22.7';
+
+  function cmpSemver(a, b) {
+    const pa = String(a || '0').replace(/^v/i, '').split('.').map(x => parseInt(x, 10) || 0);
+    const pb = String(b || '0').replace(/^v/i, '').split('.').map(x => parseInt(x, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const d = (pa[i] || 0) - (pb[i] || 0);
+      if (d !== 0) return d;
+    }
+    return 0;
+  }
+
+  function renderApkUpdateBanner() {
+    const bar = document.getElementById('apk-update-banner');
+    if (!bar) return;
+    const latest = String((state.config && state.config.latestApkVersion) || '').trim();
+    const url = safeUrl((state.config && state.config.apkDownloadUrl) || '');
+    if (latest && url && cmpSemver(latest, APP_VERSION) > 0) {
+      document.getElementById('apk-update-text').textContent = 'New App Update (v' + latest + ') Available!';
+      document.getElementById('apk-update-link').href = url;
+      bar.classList.remove('hidden');
+    } else {
+      bar.classList.add('hidden');
+    }
+  }
+
+  function getExamStatFor(exam, studentId) {
+    const eid = String(exam.id || exam.examId || '');
+    const serverStat = state.examStats && state.examStats[eid];
+    if (serverStat) {
+      const rk = serverStat.myRank ? serverStat.myRank[String(studentId)] : null;
+      return { highest: serverStat.highest, average: serverStat.average, totalRanked: serverStat.totalRanked, rank: rk || null };
+    }
+    // Teacher mode fallback: compute live from exam.scores
+    const entries = [];
+    Object.keys(exam.scores || {}).forEach(sid => {
+      const sc = exam.scores[sid];
+      if (!sc || isScoreAbsent(sc)) return;
+      entries.push({ sid: String(sid), tot: (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0) });
+    });
+    if (!entries.length) return null;
+    entries.sort((a, b) => b.tot - a.tot);
+    const sum = entries.reduce((acc, x) => acc + x.tot, 0);
+    let rank = null, curR = 0, prev = null;
+    entries.forEach((x, idx) => {
+      if (prev === null || x.tot < prev) { curR = idx + 1; prev = x.tot; }
+      if (x.sid === String(studentId)) rank = curR;
+    });
+    return { highest: entries[0].tot, average: Math.round((sum / entries.length) * 10) / 10, totalRanked: entries.length, rank: rank };
+  }
+
+  function renderStudentRoutineCard(s) {
+    const box = document.getElementById('student-routine-card');
+    if (!box || !s) return;
+    const isHT = s.branch === 'Home Tuition';
+    const slots = isHT ? (state.config.homeTuitions || []) : (state.config.slots || []);
+    const matched = slots.find(x => String(x.name) === String(s.slot));
+    const timing = matched ? ((matched.days || '') + (matched.time ? ' • ' + matched.time : '')) : 'Contact Sir for schedule';
+    const branchAddr = isHT
+      ? (matched && matched.location ? matched.location : 'Home Tuition')
+      : (s.branch === 'GEC' ? 'GEC Branch (Jahanara Mansion)' : (s.branch === 'Chawkbazar' ? 'Chawkbazar Branch (KB Plaza)' : s.branch));
+    const waSir = waUrl('01616397272', 'Assalamu Alaikum Sir, I am ' + s.name + ' (' + s.id + ', ' + s.classYear + ').');
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-blue-400">My Routine &amp; Coaching Info</p>
+          <p class="font-bold text-white-adapt mt-0.5">${esc(s.classYear)} &bull; ${esc(s.slot || '—')}</p>
+          <p class="muted">${esc(timing)} &bull; ${esc(branchAddr)}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="btn-copy-bkash-num" class="px-2.5 py-1.5 rounded-xl bg-pink-500/15 text-pink-300 border border-pink-500/30 font-bold mono">bKash: 01670397272 &#128203;</button>
+          <a href="${waSir}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">WhatsApp Sir</a>
+        </div>
+      </div>
+    `;
+    const copyBtn = document.getElementById('btn-copy-bkash-num');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText('01670397272').catch(() => {});
+        showToast('bKash number 01670397272 copied!');
+      });
+    }
+  }
+
+  function renderStudentMarksAndChart(s) {
+    const listEl = document.getElementById('student-marks-list');
+    const chartEl = document.getElementById('student-marks-chart');
+    const avgBadge = document.getElementById('student-avg-badge');
+    if (!listEl || !s) return;
+    const exams = examsForStudent(s);
+    const pts = [];
+    const rowsHtml = exams.map(e => {
+      const sc = (e.scores || {})[s.id];
+      const abs = isScoreAbsent(sc);
+      const maxTotal = (Number(e.cqMax) || 0) + (Number(e.mcqMax) || 0) + (Number(e.pracMax) || 0);
+      const total = sc && !abs ? ((Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0)) : null;
+      const pct = (total !== null && maxTotal > 0) ? Math.round((total / maxTotal) * 100) : null;
+      if (pct !== null) pts.push({ title: e.title, pct: pct });
+      const st = getExamStatFor(e, s.id);
+      const statLine = st
+        ? `<p class="text-[10px] muted mt-0.5">Batch High: <strong class="text-white-adapt">${st.highest}</strong> &bull; Avg: <strong>${st.average}</strong>${st.rank ? (' &bull; <span class="text-amber-300 font-bold">Rank #' + st.rank + ' of ' + st.totalRanked + '</span>') : ''}</p>`
+        : '';
+      return `
+        <div class="border-b border-slate-700/40 pb-2 text-xs">
+          <div class="flex justify-between gap-2">
+            <span class="font-semibold text-white-adapt">${esc(e.title)}</span>
+            <span class="mono font-bold ${abs ? 'text-rose-400' : 'text-cyan-400'}">${abs ? 'Absent' : (total !== null ? (total + ' / ' + maxTotal + (pct !== null ? ' (' + pct + '%)' : '')) : '—')}</span>
+          </div>
+          ${statLine}
+        </div>
+      `;
+    }).join('') || '<p class="text-xs muted">No exam marks published yet.</p>';
+    listEl.innerHTML = rowsHtml;
+
+    if (pts.length && avgBadge) {
+      const avgPct = Math.round(pts.reduce((a, p) => a + p.pct, 0) / pts.length);
+      avgBadge.textContent = 'Avg: ' + avgPct + '%';
+      avgBadge.classList.remove('hidden');
+    } else if (avgBadge) {
+      avgBadge.classList.add('hidden');
+    }
+
+    if (chartEl) {
+      if (pts.length >= 2) {
+        const recent = pts.slice(-8);
+        const w = 320, h = 92, padX = 18, padY = 14;
+        const stepX = (w - padX * 2) / Math.max(1, recent.length - 1);
+        const coords = recent.map((p, i) => {
+          const x = Math.round(padX + i * stepX);
+          const y = Math.round(h - padY - (Math.max(0, Math.min(100, p.pct)) / 100) * (h - padY * 2));
+          return { x, y, pct: p.pct, title: p.title };
+        });
+        const poly = coords.map(c => c.x + ',' + c.y).join(' ');
+        const dots = coords.map(c => `<circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#22d3ee"/><text x="${c.x}" y="${Math.max(10, c.y - 6)}" text-anchor="middle" font-size="9" fill="#94a3b8">${c.pct}%</text>`).join('');
+        chartEl.innerHTML = `
+          <p class="text-[10px] font-bold uppercase tracking-wider muted mb-1">Score Progress Trend (%)</p>
+          <svg viewBox="0 0 ${w} ${h}" class="w-full h-24 overflow-visible">
+            <line x1="${padX}" y1="${h - padY}" x2="${w - padX}" y2="${h - padY}" stroke="rgba(148,163,184,0.25)" stroke-width="1"/>
+            <line x1="${padX}" y1="${Math.round(h / 2)}" x2="${w - padX}" y2="${Math.round(h / 2)}" stroke="rgba(148,163,184,0.18)" stroke-dasharray="3,3" stroke-width="1"/>
+            <polyline fill="none" stroke="#06b6d4" stroke-width="2.2" points="${poly}"/>
+            ${dots}
+          </svg>
+        `;
+        chartEl.classList.remove('hidden');
+      } else {
+        chartEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function renderStudentBkashHistory(s) {
+    const box = document.getElementById('student-bkash-history');
+    if (!box || !s) return;
+    const mine = (state.myPendingPayments || []).filter(p => String(p.studentId) === String(s.id)).slice(-5).reverse();
+    if (!mine.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<p class="text-[11px] font-bold text-white-adapt pt-1">Recent bKash Submissions</p>' + mine.map(p => {
+      const st = String(p.status || 'PENDING').toUpperCase();
+      const cls = st === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-300' : (st === 'REJECTED' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300');
+      return `<div class="surface-2 border rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <div><span class="font-bold text-white-adapt">${esc(p.amount)} BDT</span> &bull; <span class="mono">${esc(p.trxId)}</span></div>
+        <span class="mono text-[10px] px-2 py-0.5 rounded-full font-bold ${cls}">${esc(st)}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function renderPendingBkash() {
+    const wrap = document.getElementById('pending-bkash-wrap');
+    const listEl = document.getElementById('pending-bkash-list');
+    const cntEl = document.getElementById('pending-bkash-count');
+    if (!wrap || !listEl) return;
+    const pending = (state.pendingPayments || []).filter(p => String(p.status || '').toUpperCase() === 'PENDING');
+    if (cntEl) cntEl.textContent = String(pending.length);
+    if (!pending.length) { wrap.classList.add('hidden'); return; }
+    wrap.classList.remove('hidden');
+    listEl.innerHTML = pending.map(p => `
+      <div class="surface-2 border rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div>
+          <p class="font-bold text-white-adapt">${esc(p.studentName)} <span class="mono text-[10px] muted">(${esc(p.studentId)})</span></p>
+          <p class="muted">Amount: <strong class="text-pink-400">${esc(p.amount)} BDT</strong> &bull; TrxID: <span class="mono font-bold text-white-adapt">${esc(p.trxId)}</span>${p.senderLast4 ? (' &bull; Last4: ' + esc(p.senderLast4)) : ''}${p.note ? (' &bull; ' + esc(p.note)) : ''}</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-approve-bkash="${esc(p.payReqId)}" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">&#10003; Approve</button>
+          <button type="button" data-reject-bkash="${esc(p.payReqId)}" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold">&#10005; Reject</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderExamWeakPanel() {
+    const listEl = document.getElementById('exam-weak-list');
+    const metaEl = document.getElementById('exam-weak-meta');
+    if (!listEl) return;
+    const selEl = document.getElementById('marks-exam-select');
+    const selId = selEl ? selEl.value : '';
+    const exam = state.exams.find(e => e.id === selId) || state.exams.filter(e => !isExamArchived(e)).sort((a, b) => String(b.dateTime).localeCompare(String(a.dateTime)))[0];
+    if (!exam) {
+      if (metaEl) metaEl.textContent = '0 students';
+      listEl.innerHTML = '<p class="muted">No exam selected yet.</p>';
+      return;
+    }
+    const maxTotal = (Number(exam.cqMax) || 0) + (Number(exam.mcqMax) || 0) + (Number(exam.pracMax) || 0);
+    if (maxTotal <= 0) {
+      if (metaEl) metaEl.textContent = '0 students';
+      listEl.innerHTML = '<p class="muted">No maximum marks set for this exam.</p>';
+      return;
+    }
+    const weak = [];
+    Object.keys(exam.scores || {}).forEach(sid => {
+      const sc = exam.scores[sid];
+      if (!sc || isScoreAbsent(sc)) return;
+      const tot = (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0);
+      const pct = Math.round((tot / maxTotal) * 100);
+      if (pct < 50) {
+        const stu = state.students.find(x => x.id === sid);
+        if (stu) weak.push({ stu, tot, pct });
+      }
+    });
+    weak.sort((a, b) => a.pct - b.pct);
+    if (metaEl) metaEl.textContent = weak.length + ' student' + (weak.length === 1 ? '' : 's') + ' • ' + exam.title;
+    if (!weak.length) {
+      listEl.innerHTML = '<p class="text-emerald-400 font-semibold">Great! No students scored below 50% in ' + esc(exam.title) + '.</p>';
+      return;
+    }
+    listEl.innerHTML = weak.map(w => `
+      <div class="surface-2 border rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="font-bold text-white-adapt">${esc(w.stu.name)}</span>
+          <span class="muted">(${esc(w.stu.classYear)} • ${esc(w.stu.branch)})</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="mono font-bold text-rose-400">${w.tot}/${maxTotal} (${w.pct}%)</span>
+          ${w.stu.guardianWa ? `<a href="${waUrl(w.stu.guardianWa, 'Assalamu Alaikum, ' + w.stu.name + ' scored ' + w.tot + '/' + maxTotal + ' (' + w.pct + '%) in ' + exam.title + '. Extra practice is needed. — Abrar Math Coaching')}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-bold">WA Guardian</a>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function showMonthlyFinancialSummaryPdf() {
+    const curYm = new Date().toISOString().slice(0, 7);
+    const active = state.students.filter(s => String(s.classYear || '').toLowerCase().indexOf('graduat') === -1);
+    const branches = ['GEC', 'Chawkbazar', 'Home Tuition'];
+    let totExpected = 0, totPaid = 0, totDue = 0, totFine = 0, totP = 0, totA = 0;
+    const branchRows = branches.map(b => {
+      const sub = active.filter(s => s.branch === b);
+      let exp = 0, paid = 0, due = 0, fine = 0;
+      sub.forEach(s => {
+        const l = calcLedger(s);
+        exp += l.netFee + l.prevDue + l.manualTotal;
+        paid += l.paid;
+        due += l.due;
+        fine += l.fine;
+      });
+      return `<tr><td class="p-2 border-b font-semibold">${esc(b)}</td><td class="p-2 border-b mono">${sub.length}</td><td class="p-2 border-b mono">${exp} BDT</td><td class="p-2 border-b mono" style="color:#047857;">${paid} BDT</td><td class="p-2 border-b mono" style="color:#b45309;">${due} BDT</td><td class="p-2 border-b mono">${fine} BDT</td></tr>`;
+    }).join('');
+    active.forEach(s => {
+      const l = calcLedger(s);
+      totExpected += l.netFee + l.prevDue + l.manualTotal;
+      totPaid += l.paid;
+      totDue += l.due;
+      totFine += l.fine;
+      Object.keys(s.attendance || {}).forEach(dt => {
+        if (dt.startsWith(curYm)) {
+          if (s.attendance[dt] === 'P') totP++;
+          else if (s.attendance[dt] === 'A') totA++;
+        }
+      });
+    });
+    const attPct = (totP + totA) > 0 ? Math.round((totP / (totP + totA)) * 100) : 0;
+    const html = `
+      <div class="space-y-4 text-xs">
+        ${pdfHeaderHtml("Monthly Financial & Attendance Summary (" + curYm + ")", "", false)}
+        <div class="grid grid-cols-4 gap-2">
+          <div class="border border-slate-300 p-2.5 rounded"><p class="text-[10px]">Active Students</p><p class="text-base font-bold">${active.length}</p></div>
+          <div class="border border-slate-300 p-2.5 rounded"><p class="text-[10px]">Total Collected</p><p class="text-base font-bold" style="color:#047857;">${totPaid} BDT</p></div>
+          <div class="border border-slate-300 p-2.5 rounded"><p class="text-[10px]">Remaining Due</p><p class="text-base font-bold" style="color:#b45309;">${totDue} BDT</p></div>
+          <div class="border border-slate-300 p-2.5 rounded"><p class="text-[10px]">${curYm} Attendance</p><p class="text-base font-bold">${attPct}% (${totP}P / ${totA}A)</p></div>
+        </div>
+        <table class="w-full text-[11px] border border-slate-300">
+          <thead><tr style="background-color:#f1f5f9 !important;color:#0f172a !important;"><th class="p-2 text-left border-b">Branch</th><th class="p-2 text-left border-b">Students</th><th class="p-2 text-left border-b">Billed</th><th class="p-2 text-left border-b">Collected</th><th class="p-2 text-left border-b">Due</th><th class="p-2 text-left border-b">Fines</th></tr></thead>
+          <tbody>${branchRows}</tbody>
+        </table>
+      </div>
+    `;
+    openPrintModal('Monthly Summary — ' + curYm, html, '');
+  }
+
+  function populateFinalSettingsUI() {
+    const ar = document.getElementById('cfg-auto-rollover');
+    const ad = document.getElementById('cfg-auto-due');
+    const ab = document.getElementById('cfg-auto-backup');
+    const lb = document.getElementById('cfg-last-backup');
+    const lv = document.getElementById('cfg-latest-ver');
+    const au = document.getElementById('cfg-apk-url');
+    if (ar) ar.checked = !!state.config.autoRollover;
+    if (ad) ad.checked = !!state.config.autoDueReminder;
+    if (ab) ab.checked = state.config.autoBackup !== false;
+    if (lb) lb.textContent = state.config.lastBackupAt ? ('Last backup: ' + String(state.config.lastBackupAt).slice(0, 10)) : '';
+    if (lv) lv.value = state.config.latestApkVersion || APP_VERSION;
+    if (au) au.value = state.config.apkDownloadUrl || '';
+
+    const fromSel = document.getElementById('promo-from-class');
+    const toSel = document.getElementById('promo-to-class');
+    if (fromSel && toSel) {
+      const classes = Array.from(new Set([].concat(state.config.classes || [], state.students.map(s => s.classYear).filter(Boolean))));
+      fromSel.innerHTML = classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      const targets = Array.from(new Set(classes.concat(['Graduated (Alumni)'])));
+      toSel.innerHTML = targets.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      if (targets.length > 1) toSel.value = targets[1];
+      updatePromoPreview();
+    }
+  }
+
+  function updatePromoPreview() {
+    const fromSel = document.getElementById('promo-from-class');
+    const toSel = document.getElementById('promo-to-class');
+    const prev = document.getElementById('promo-preview');
+    if (!fromSel || !toSel || !prev) return;
+    const cnt = state.students.filter(s => String(s.classYear || '').toLowerCase() === String(fromSel.value || '').toLowerCase()).length;
+    prev.textContent = cnt + ' student' + (cnt === 1 ? '' : 's') + ' will move to ' + toSel.value;
+  }
+
+  (function wireFinalEditionEvents() {
+    renderApkUpdateBanner();
+    const btnSettings = document.getElementById('btn-open-settings');
+    if (btnSettings) btnSettings.addEventListener('click', () => setTimeout(populateFinalSettingsUI, 20));
+    const promoFrom = document.getElementById('promo-from-class');
+    const promoTo = document.getElementById('promo-to-class');
+    if (promoFrom) promoFrom.addEventListener('change', updatePromoPreview);
+    if (promoTo) promoTo.addEventListener('change', updatePromoPreview);
+
+    const marksSel = document.getElementById('marks-exam-select');
+    if (marksSel) marksSel.addEventListener('change', renderExamWeakPanel);
+
+    const btnMonthlyPdf = document.getElementById('btn-monthly-summary-pdf');
+    if (btnMonthlyPdf) btnMonthlyPdf.addEventListener('click', showMonthlyFinancialSummaryPdf);
+
+    // Student Refresh button
+    const btnStuRefresh = document.getElementById('btn-stu-refresh');
+    if (btnStuRefresh) {
+      btnStuRefresh.addEventListener('click', async () => {
+        if (!viewerPhone || !scriptUrl()) { showToast('Offline mode'); return; }
+        btnStuRefresh.disabled = true;
+        try {
+          const d = await apiGet(scriptUrl() + '?action=studentLogin&guardianWa=' + encodeURIComponent(viewerPhone));
+          if (d && d.ok) {
+            applySheetPayload(d, { replaceAll: true });
+            saveState();
+            renderStudentView();
+            showToast('Updated!');
+          }
+        } catch (_) { showToast('Connection failed'); }
+        finally { btnStuRefresh.disabled = false; }
+      });
+    }
+
+    // Student bKash Proof submission
+    const btnOpenBkash = document.getElementById('btn-open-bkash-modal');
+    if (btnOpenBkash) {
+      btnOpenBkash.addEventListener('click', () => {
+        const sel = document.getElementById('student-portal-select');
+        const vs = viewStudents();
+        const s = vs.find(x => x.id === (sel ? sel.value : '')) || vs[0];
+        if (s) {
+          const l = calcLedger(s);
+          const amtEl = document.getElementById('bkash-amount');
+          if (amtEl && l.due > 0) amtEl.value = l.due;
+        }
+        document.getElementById('modal-bkash-proof').classList.remove('hidden');
+      });
+    }
+
+    const formBkash = document.getElementById('form-bkash-proof');
+    if (formBkash) {
+      formBkash.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!viewerPhone || !scriptUrl()) { showToast('Internet connection required'); return; }
+        const sel = document.getElementById('student-portal-select');
+        const vs = viewStudents();
+        const s = vs.find(x => x.id === (sel ? sel.value : '')) || vs[0];
+        if (!s) return;
+        const btn = document.getElementById('btn-submit-bkash-proof');
+        if (btn) btn.disabled = true;
+        try {
+          const res = await apiPost({
+            action: 'submitBkashPayment',
+            studentId: s.id,
+            guardianWa: viewerPhone,
+            amount: Number(document.getElementById('bkash-amount').value) || 0,
+            trxId: String(document.getElementById('bkash-trxid').value || '').trim().toUpperCase(),
+            senderLast4: String(document.getElementById('bkash-last4').value || '').trim(),
+            note: String(document.getElementById('bkash-note').value || '').trim()
+          }, 20000);
+          if (res && res.ok) {
+            state.myPendingPayments = (state.myPendingPayments || []).concat([res.paymentRequest]);
+            saveState();
+            formBkash.reset();
+            document.getElementById('modal-bkash-proof').classList.add('hidden');
+            renderStudentBkashHistory(s);
+            showToast('bKash proof submitted! Sir will approve shortly.');
+          } else {
+            showToast((res && res.error) || 'Could not submit proof');
+          }
+        } catch (_) { showToast('Connection failed'); }
+        finally { if (btn) btn.disabled = false; }
+      });
+    }
+
+    // Teacher Approve / Reject bKash payment proofs
+    const bkashList = document.getElementById('pending-bkash-list');
+    if (bkashList) {
+      bkashList.addEventListener('click', async (e) => {
+        const appBtn = e.target.closest('[data-approve-bkash]');
+        const rejBtn = e.target.closest('[data-reject-bkash]');
+        if (!appBtn && !rejBtn) return;
+        if (!scriptUrl() || !sessionToken) { showToast('Log in online first'); return; }
+        if (appBtn) {
+          const id = appBtn.dataset.approveBkash;
+          appBtn.disabled = true;
+          try {
+            const res = await apiPost({ action: 'approveBkashPayment', token: sessionToken, payReqId: id }, 20000);
+            if (res && res.ok) {
+              state.pendingPayments = (state.pendingPayments || []).filter(p => String(p.payReqId) !== String(id));
+              const stu = state.students.find(x => x.id === res.studentId);
+              if (stu) stu.paidCurrent = res.paidCurrent;
+              saveState();
+              renderAll();
+              showToast('bKash payment approved & receipt pushed!');
+            } else showToast((res && res.error) || 'Failed');
+          } catch (_) { showToast('Connection failed'); }
+          finally { appBtn.disabled = false; }
+        } else if (rejBtn) {
+          const id = rejBtn.dataset.rejectBkash;
+          const reason = prompt('Reason for rejection (sent to guardian):', 'TrxID not matched in bKash');
+          if (reason === null) return;
+          rejBtn.disabled = true;
+          try {
+            const res = await apiPost({ action: 'rejectBkashPayment', token: sessionToken, payReqId: id, reason: reason }, 20000);
+            if (res && res.ok) {
+              state.pendingPayments = (state.pendingPayments || []).filter(p => String(p.payReqId) !== String(id));
+              saveState();
+              renderPendingBkash();
+              showToast('Marked rejected & notified guardian');
+            } else showToast((res && res.error) || 'Failed');
+          } catch (_) { showToast('Connection failed'); }
+          finally { rejBtn.disabled = false; }
+        }
+      });
+    }
+
+    // Settings: Save Automation toggles
+    const btnSaveAuto = document.getElementById('btn-save-auto-cfg');
+    if (btnSaveAuto) {
+      btnSaveAuto.addEventListener('click', async () => {
+        state.config.autoRollover = !!document.getElementById('cfg-auto-rollover').checked;
+        state.config.autoDueReminder = !!document.getElementById('cfg-auto-due').checked;
+        state.config.autoBackup = !!document.getElementById('cfg-auto-backup').checked;
+        saveState();
+        if (scriptUrl() && sessionToken) {
+          const res = await apiPost({ action: 'saveConfig', token: sessionToken, autoRollover: state.config.autoRollover, autoDueReminder: state.config.autoDueReminder, autoBackup: state.config.autoBackup }, 15000);
+          showToast(res && res.ok ? 'Automation settings saved!' : ((res && res.error) || 'Saved locally'));
+        } else showToast('Saved locally');
+      });
+    }
+
+    // Settings: Enable Auto Triggers
+    const btnTriggers = document.getElementById('btn-install-triggers');
+    if (btnTriggers) {
+      btnTriggers.addEventListener('click', async () => {
+        if (!scriptUrl() || !sessionToken) { showToast('Log in online first'); return; }
+        btnTriggers.disabled = true;
+        try {
+          const res = await apiPost({ action: 'setupAutomationTriggers', token: sessionToken }, 20000);
+          showToast(res && res.ok ? 'Auto triggers active (Daily 8 AM + Weekly Friday Backup)!' : ((res && res.error) || 'Run installFinalAutomationTriggers() once in Apps Script'));
+        } catch (_) { showToast('Run installFinalAutomationTriggers() once in Apps Script'); }
+        finally { btnTriggers.disabled = false; }
+      });
+    }
+
+    // Settings: Backup Now
+    const btnBackupNow = document.getElementById('btn-backup-now');
+    if (btnBackupNow) {
+      btnBackupNow.addEventListener('click', async () => {
+        if (!scriptUrl() || !sessionToken) { showToast('Log in online first'); return; }
+        btnBackupNow.disabled = true;
+        try {
+          const res = await apiPost({ action: 'runManualBackup', token: sessionToken }, 25000);
+          if (res && res.ok) {
+            state.config.lastBackupAt = res.backupAt;
+            saveState();
+            populateFinalSettingsUI();
+            showToast('Backup saved to Drive: ' + res.fileName);
+          } else showToast((res && res.error) || 'Backup failed');
+        } catch (_) { showToast('Connection failed'); }
+        finally { btnBackupNow.disabled = false; }
+      });
+    }
+
+    // Settings: Bulk Class Promotion
+    const btnPromo = document.getElementById('btn-bulk-promote');
+    if (btnPromo) {
+      btnPromo.addEventListener('click', async () => {
+        const fromC = document.getElementById('promo-from-class').value;
+        const toC = document.getElementById('promo-to-class').value;
+        if (!fromC || !toC || fromC.toLowerCase() === toC.toLowerCase()) { showToast('Choose two different classes'); return; }
+        if (!confirm('Move ALL students from "' + fromC + '" to "' + toC + '"?')) return;
+        if (!scriptUrl() || !sessionToken) { showToast('Log in online first'); return; }
+        btnPromo.disabled = true;
+        try {
+          const res = await apiPost({ action: 'bulkPromoteClass', token: sessionToken, fromClass: fromC, toClass: toC }, 25000);
+          if (res && res.ok) {
+            state.students.forEach(s => { if (String(s.classYear || '').toLowerCase() === fromC.toLowerCase()) s.classYear = toC; });
+            saveState();
+            renderAll();
+            populateFinalSettingsUI();
+            showToast('Moved ' + res.count + ' student(s) to ' + toC + '!');
+          } else showToast((res && res.error) || 'Promotion failed');
+        } catch (_) { showToast('Connection failed'); }
+        finally { btnPromo.disabled = false; }
+      });
+    }
+
+    // Settings: Save APK Update Banner
+    const btnSaveApk = document.getElementById('btn-save-apk-cfg');
+    if (btnSaveApk) {
+      btnSaveApk.addEventListener('click', async () => {
+        const ver = String(document.getElementById('cfg-latest-ver').value || '').trim();
+        const url = String(document.getElementById('cfg-apk-url').value || '').trim();
+        state.config.latestApkVersion = ver;
+        state.config.apkDownloadUrl = url;
+        saveState();
+        renderApkUpdateBanner();
+        if (scriptUrl() && sessionToken) {
+          const res = await apiPost({ action: 'saveConfig', token: sessionToken, latestApkVersion: ver, apkDownloadUrl: url }, 15000);
+          showToast(res && res.ok ? 'Update banner saved!' : ((res && res.error) || 'Saved locally'));
+        } else showToast('Saved locally');
+      });
+    }
   })();
 
 })();
