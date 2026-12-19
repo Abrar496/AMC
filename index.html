@@ -115,7 +115,7 @@
       <div class="min-w-0">
         <h1 class="text-sm sm:text-base font-bold leading-tight text-white-adapt truncate">Abrar Math Coaching</h1>
         <p class="text-[11px] muted truncate">Md. Nurul Abrar &bull; Lecturer (Math), IPSC, Ctg</p>
-        <p class="text-[11px] muted truncate">GEC &bull; Chawkbazar &bull; <a href="tel:01616397272" class="text-cyan-400 font-semibold hover:underline">01616397272</a></p>
+        <p id="header-branch-sub" class="text-[11px] muted truncate">GEC &bull; Chawkbazar &bull; <a href="tel:01616397272" class="text-cyan-400 font-semibold hover:underline">01616397272</a></p>
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
@@ -328,7 +328,7 @@
     <div class="surface border rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
       <p class="text-xs font-bold text-white-adapt">Fee Collection &amp; Manual Charges</p>
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btn-start-new-month" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold whitespace-nowrap">Start New Month</button>
+        <button id="btn-start-new-month" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold whitespace-nowrap">Start New Month</button>
         <button id="btn-open-batch-charge" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">+ Batch Charge</button>
         <button id="btn-notify-all-due" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold whitespace-nowrap">&#128276; Notify Due</button>
         <button id="btn-monthly-summary-pdf" type="button" class="px-3 py-1.5 rounded-xl surface-2 border border-emerald-500/40 text-emerald-300 text-xs font-bold whitespace-nowrap">&#128202; Monthly PDF</button>
@@ -469,7 +469,7 @@
           <p class="text-[11px] muted">Upload PDFs directly to Google Drive &amp; attach YouTube lectures by Paper &amp; Chapter</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22.7</span>
+          <span class="mono text-[10px] muted px-1.5 py-0.5 rounded border border-slate-700">v3.22.9</span>
           <span id="mat-total-badge" class="mono text-[10px] bg-cyan-500/20 text-cyan-300 px-2.5 py-1 rounded-full font-bold">0 items</span>
           <button id="btn-refresh-mat-counts" type="button" class="px-2.5 py-1.5 rounded-xl surface-2 border text-xs font-semibold text-emerald-300" title="Refresh live download counts">&#8635; Counts</button>
           <button id="btn-toggle-mat-form" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold">+ Add Material</button>
@@ -727,10 +727,11 @@
   <section class="surface border rounded-2xl p-4 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-sm font-bold text-white-adapt">Monthly Fee &amp; Charges</h2>
-      <button id="btn-open-bkash-modal" type="button" class="px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-bold">&#128179; Submit bKash Payment Proof</button>
+      <button id="btn-open-bkash-modal" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold">&#128179; Submit bKash Payment Proof</button>
     </div>
     <div id="student-fee-detail" class="text-xs muted space-y-1"></div>
     <div id="student-bkash-history" class="space-y-1.5 text-xs"></div>
+    <div id="student-payment-history" class="space-y-1.5 text-xs pt-2 border-t border-slate-700/40"></div>
   </section>
 </main>
 
@@ -1057,7 +1058,16 @@
           <button id="btn-save-pass-cfg" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-bold">Save</button>
         </div>
       </div>
-      <div class="space-y-2">
+      <div class="space-y-2 pt-2 border-t border-slate-700/40">
+        <h3 class="font-bold">Coaching Branches (Add / Rename / Delete)</h3>
+        <div id="custom-branches-list" class="space-y-1.5"></div>
+        <form id="form-add-branch" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+          <input id="branch-name" required type="text" placeholder="Branch Name (e.g. Agrabad)" class="inp border rounded-xl px-2.5 py-1.5">
+          <input id="branch-addr" type="text" placeholder="Address / Landmark (optional)" class="inp border rounded-xl px-2.5 py-1.5">
+          <button type="submit" class="sm:col-span-2 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold">+ Add Branch</button>
+        </form>
+      </div>
+      <div class="space-y-2 pt-3 border-t border-slate-700/40">
         <h3 class="font-bold">Coaching Batch Slots</h3>
         <div id="custom-slots-list" class="space-y-1.5"></div>
         <form id="form-add-slot" class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
@@ -1112,7 +1122,7 @@
         </div>
         <div class="flex items-center justify-between gap-2">
           <span id="promo-preview" class="text-[11px] muted">Select classes to preview</span>
-          <button id="btn-bulk-promote" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">Promote Batch</button>
+          <button id="btn-bulk-promote" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold">Promote Batch</button>
         </div>
       </div>
 
@@ -1147,7 +1157,7 @@
       <input id="bkash-note" type="text" maxlength="120" placeholder="Note (e.g. December Fee — optional)" class="inp w-full border rounded-xl px-3 py-2">
       <div class="flex justify-end gap-2 pt-1">
         <button type="button" data-close="modal-bkash-proof" class="surface-2 border px-3 py-2 rounded-xl font-semibold">Cancel</button>
-        <button id="btn-submit-bkash-proof" type="submit" class="px-4 py-2 rounded-xl bg-pink-600 text-white font-bold">Submit for Approval</button>
+        <button id="btn-submit-bkash-proof" type="submit" class="px-4 py-2 rounded-xl bg-rose-500 text-white font-bold">Submit for Approval</button>
       </div>
     </form>
   </div>
@@ -1325,7 +1335,7 @@
     <div id="rollover-summary" class="text-xs space-y-2 text-slate-300"></div>
     <div class="flex items-center justify-end gap-2 pt-2">
       <button data-close="modal-rollover" type="button" class="px-3.5 py-2 rounded-xl bg-slate-700 text-slate-200 text-xs font-bold">Cancel</button>
-      <button id="btn-confirm-rollover" type="button" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow">Confirm &amp; Bill New Month</button>
+      <button id="btn-confirm-rollover" type="button" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold shadow">Confirm &amp; Bill New Month</button>
     </div>
   </div>
 </div>
@@ -1838,7 +1848,7 @@
   function applySheetPayload(data, opts) {
     const full = !!(opts && opts.replaceAll);
     if (data.config) {
-      ['classes', 'slots', 'homeTuitions'].forEach(k => { if (Array.isArray(data.config[k]) && data.config[k].length) state.config[k] = data.config[k]; });
+      ['branches', 'classes', 'slots', 'homeTuitions'].forEach(k => { if (Array.isArray(data.config[k]) && data.config[k].length) state.config[k] = data.config[k]; });
       ['lastRolloverMonth', 'lastAutoDueDate', 'lastBackupAt', 'latestApkVersion', 'apkDownloadUrl'].forEach(k => {
         if (data.config[k] !== undefined) state.config[k] = data.config[k];
       });
@@ -1905,6 +1915,9 @@
     if (Array.isArray(data.myPendingPayments)) {
       state.myPendingPayments = data.myPendingPayments;
     }
+    if (Array.isArray(data.myPayments)) {
+      state.myPayments = data.myPayments;
+    }
     if (data.fcmStatus) {
       state.fcmStatus = data.fcmStatus;
       if (typeof renderFcmStatusBadge === 'function') renderFcmStatusBadge(data.fcmStatus);
@@ -1943,7 +1956,7 @@
   }
 
   function nextStudentId(branch, joiningMonth) {
-    const code = branch === 'Chawkbazar' ? 'CBZ' : (branch === 'Home Tuition' ? 'HT' : 'GEC');
+    const code = (typeof branchCodeFor === 'function') ? branchCodeFor(branch) : (branch === 'Chawkbazar' ? 'CBZ' : (branch === 'Home Tuition' ? 'HT' : 'GEC'));
     const yr = String(joiningMonth || curMonth()).slice(2, 4);
     const prefix = 'AMC-' + code + '-' + yr + '-';
     const used = new Set(
@@ -2017,6 +2030,7 @@
   }
 
   function syncSlotDropdowns() {
+    if (typeof syncBranchDropdowns === 'function') syncBranchDropdowns();
     const classes = Array.from(new Set(getClasses().concat(state.students.map(st => st.classYear).filter(Boolean))));
     const fc = document.getElementById('filter-class');
     const curFc = fc.value;
@@ -2229,7 +2243,7 @@
       btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-bold whitespace-nowrap';
     } else {
       btn.textContent = 'Start New Month (' + curYm + ')';
-      btn.className = 'px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold whitespace-nowrap';
+      btn.className = 'px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold whitespace-nowrap';
     }
   }
 
@@ -2494,6 +2508,7 @@
     if (typeof renderStudentRoutineCard === 'function') renderStudentRoutineCard(s);
     if (typeof renderStudentMarksAndChart === 'function') renderStudentMarksAndChart(s);
     if (typeof renderStudentBkashHistory === 'function') renderStudentBkashHistory(s);
+    if (typeof renderStudentPaymentHistory === 'function') renderStudentPaymentHistory(s);
     document.getElementById('student-fee-detail').innerHTML = `
       <p>Previous Due: <strong class="text-white-adapt">${l.prevDue} BDT</strong></p>
       <p>${l.isExamOnly ? 'Exam Batch (Per Exam — No Monthly Fee)' : l.isCycle ? `Tuition (${l.cycleTarget}-Day Cycle &bull; ${l.presentCount}/${l.cycleTarget} Done)` : `Monthly Fee (${s.monthlyFee} - ${s.scholarship} Schol)`}: <strong class="text-white-adapt">${l.netFee} BDT</strong></p>
@@ -2848,7 +2863,7 @@
         const isHT = s.branch === 'Home Tuition';
         const subline = isHT
           ? 'Home Tuition Service &bull; Mobile: 01616397272'
-          : 'GEC (Jahanara Mansion) &bull; Chawkbazar (KB Plaza) &bull; Mobile: 01616397272';
+          : (branchAddressLine() + ' &bull; Mobile: 01616397272');
         const qrUrl = qrMode === 'MARKS'
           ? QRGen.toDataUrl('https://abrar496.github.io/AMC/?view=marks&studentId=' + encodeURIComponent(s.id))
           : qrCacheVcard;
@@ -2916,7 +2931,7 @@
   function pdfHeaderHtml(docSubtitle, rightHtml, isHomeTuition) {
     const locLine = isHomeTuition
       ? 'Home Tuition Service &bull; Mobile: <a href="tel:01616397272" style="color:#1d4ed8;font-weight:600;">01616397272</a>'
-      : 'GEC (Jahanara Mansion) &bull; Chawkbazar (KB Plaza) &bull; Mobile: <a href="tel:01616397272" style="color:#1d4ed8;font-weight:600;">01616397272</a>';
+      : (branchAddressLine() + ' &bull; Mobile: <a href="tel:01616397272" style="color:#1d4ed8;font-weight:600;">01616397272</a>');
     return `
       <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:10px;">
         <div>
@@ -3089,6 +3104,7 @@
   }
 
   function renderSettingsModal() {
+    if (typeof renderBranchesSettings === 'function') renderBranchesSettings();
     document.getElementById('cfg-absent-fine').value = state.config.defaultAbsentFine ?? 50;
     document.getElementById('cfg-teacher-pass').value = '';
     document.getElementById('cfg-old-pass').value = '';
@@ -4755,7 +4771,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     if (pendBtn) {
       pendBtn.textContent = 'Not Yet (' + st.pendingStudents.length + ')';
       pendBtn.className = activeMatDownloadsTab === 'pending'
-        ? 'flex-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950'
+        ? 'flex-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-slate-950'
         : 'flex-1 px-3 py-1.5 rounded-xl text-xs font-semibold surface-2 border muted';
     }
 
@@ -5629,8 +5645,8 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     });
   })();
 
-  /* ---------- Final Edition v3.22.7 Helpers & Handlers ---------- */
-  const APP_VERSION = '3.22.7';
+  /* ---------- Final Edition v3.22.9 Helpers & Handlers ---------- */
+  const APP_VERSION = '3.22.9';
 
   function cmpSemver(a, b) {
     const pa = String(a || '0').replace(/^v/i, '').split('.').map(x => parseInt(x, 10) || 0);
@@ -5690,7 +5706,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     const timing = matched ? ((matched.days || '') + (matched.time ? ' • ' + matched.time : '')) : 'Contact Sir for schedule';
     const branchAddr = isHT
       ? (matched && matched.location ? matched.location : 'Home Tuition')
-      : (s.branch === 'GEC' ? 'GEC Branch (Jahanara Mansion)' : (s.branch === 'Chawkbazar' ? 'Chawkbazar Branch (KB Plaza)' : s.branch));
+      : branchDisplayLabel(s.branch);
     const waSir = waUrl('01616397272', 'Assalamu Alaikum Sir, I am ' + s.name + ' (' + s.id + ', ' + s.classYear + ').');
     box.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -5795,6 +5811,51 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     }).join('');
   }
 
+  function renderStudentPaymentHistory(s) {
+    const box = document.getElementById('student-payment-history');
+    if (!box || !s) return;
+    const rows = (state.myPayments || [])
+      .filter(p => String(p.studentId) === String(s.id) && (Number(p.amount) || 0) > 0)
+      .slice()
+      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+    if (!rows.length) {
+      box.innerHTML = '<div class="flex items-center justify-between"><p class="text-[11px] font-bold text-white-adapt">Payment History</p><span class="mono text-[10px] muted">Total Paid: 0 BDT</span></div><p class="text-[11px] muted">No recorded payments yet.</p>';
+      return;
+    }
+    const totalPaid = rows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    const showAll = !!window._showAllStuPayments;
+    const visible = showAll ? rows : rows.slice(0, 6);
+    const fmtDate = (iso) => {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? String(iso).slice(0, 10) : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    };
+    const itemsHtml = visible.map(r => `
+      <div class="surface-2 border rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <span class="muted">${esc(fmtDate(r.timestamp))}</span>
+        <span class="mono font-bold text-emerald-400">+${Number(r.amount) || 0} BDT</span>
+      </div>
+    `).join('');
+    const toggleHtml = rows.length > 6
+      ? `<div class="pt-1 text-right"><button type="button" id="btn-toggle-all-payments" class="text-[11px] font-semibold text-cyan-400 hover:underline">${showAll ? 'Show recent 6' : ('Show all ' + rows.length + ' payments')}</button></div>`
+      : '';
+    box.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-[11px] font-bold text-white-adapt">Payment History (${rows.length})</p>
+        <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">Total Paid: ${totalPaid} BDT</span>
+      </div>
+      ${itemsHtml}
+      ${toggleHtml}
+    `;
+    const tog = document.getElementById('btn-toggle-all-payments');
+    if (tog) {
+      tog.addEventListener('click', () => {
+        window._showAllStuPayments = !window._showAllStuPayments;
+        renderStudentPaymentHistory(s);
+      });
+    }
+  }
+
   function renderPendingBkash() {
     const wrap = document.getElementById('pending-bkash-wrap');
     const listEl = document.getElementById('pending-bkash-list');
@@ -5870,7 +5931,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
   function showMonthlyFinancialSummaryPdf() {
     const curYm = new Date().toISOString().slice(0, 7);
     const active = state.students.filter(s => String(s.classYear || '').toLowerCase().indexOf('graduat') === -1);
-    const branches = ['GEC', 'Chawkbazar', 'Home Tuition'];
+    const branches = getBranches().map(b => b.name).concat(['Home Tuition']);
     let totExpected = 0, totPaid = 0, totDue = 0, totFine = 0, totP = 0, totA = 0;
     const branchRows = branches.map(b => {
       const sub = active.filter(s => s.branch === b);
@@ -6165,6 +6226,180 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
           const res = await apiPost({ action: 'saveConfig', token: sessionToken, latestApkVersion: ver, apkDownloadUrl: url }, 15000);
           showToast(res && res.ok ? 'Update banner saved!' : ((res && res.error) || 'Saved locally'));
         } else showToast('Saved locally');
+      });
+    }
+  })();
+
+  /* ---------- Dynamic Branch Management (v3.22.9) ---------- */
+  function getBranches() {
+    const raw = state.config && Array.isArray(state.config.branches) && state.config.branches.length
+      ? state.config.branches
+      : [
+          { name: 'GEC', address: 'Jahanara Mansion', code: 'GEC' },
+          { name: 'Chawkbazar', address: 'KB Plaza', code: 'CBZ' }
+        ];
+    return raw.map(b => typeof b === 'string'
+      ? { name: b, address: '', code: b.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'BRN' }
+      : { name: String(b.name || '').trim(), address: String(b.address || '').trim(), code: String(b.code || '').trim() || String(b.name || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'BRN' }
+    ).filter(b => b.name);
+  }
+
+  function branchCodeFor(branchName) {
+    if (branchName === 'Home Tuition') return 'HT';
+    const found = getBranches().find(b => b.name.toLowerCase() === String(branchName || '').toLowerCase());
+    return found ? found.code : (String(branchName || 'BRN').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'BRN');
+  }
+
+  function branchDisplayLabel(branchName) {
+    if (branchName === 'Home Tuition') return 'Home Tuition';
+    const found = getBranches().find(b => b.name.toLowerCase() === String(branchName || '').toLowerCase());
+    if (!found) return String(branchName || '');
+    return found.address ? (found.name + ' Branch (' + found.address + ')') : (found.name + ' Branch');
+  }
+
+  function branchAddressLine() {
+    return getBranches().map(b => b.address ? (esc(b.name) + ' (' + esc(b.address) + ')') : esc(b.name)).join(' &bull; ');
+  }
+
+  function syncBranchDropdowns() {
+    const branches = getBranches();
+    const hdrSub = document.getElementById('header-branch-sub');
+    if (hdrSub) {
+      hdrSub.innerHTML = branches.map(b => esc(b.name)).join(' &bull; ') + ' &bull; <a href="tel:01616397272" class="text-cyan-400 font-semibold hover:underline">01616397272</a>';
+    }
+    const refill = (id, opts) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      el.innerHTML = opts.map(o => `<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('');
+      if (Array.from(el.options).some(o => o.value === prev)) el.value = prev;
+    };
+    const plain = branches.map(b => ({ v: b.name, t: b.name }));
+    const withAddr = branches.map(b => ({ v: b.name, t: b.address ? (b.name + ' (' + b.address + ')') : b.name }));
+
+    refill('ntc-branch', [{ v: 'ALL', t: 'All Branches' }].concat(plain, [{ v: 'Home Tuition', t: 'Home Tuition' }]));
+    refill('filter-branch', [{ v: 'ALL', t: 'All Branches & Home' }].concat(plain, [{ v: 'Home Tuition', t: 'Home Tuition' }]));
+    refill('ex-branch', plain.concat([{ v: 'Home Tuition', t: 'Home Tuition' }, { v: 'ALL', t: 'All Branches' }]));
+    refill('mat-branch', [{ v: 'ALL', t: 'All Branches' }].concat(plain, [{ v: 'Home Tuition', t: 'Home Tuition' }]));
+    refill('adm-branch', withAddr.concat([{ v: 'Home Tuition', t: 'Home Tuition (No Batch)' }]));
+    refill('cfg-qr-branch', [{ v: '', t: 'All branches (student picks)' }].concat(plain, [{ v: 'Home Tuition', t: 'Home Tuition' }]));
+    refill('reg-branch', withAddr.concat([{ v: 'Home Tuition', t: 'Home Tuition' }]));
+  }
+
+  function renderBranchesSettings() {
+    const box = document.getElementById('custom-branches-list');
+    if (!box) return;
+    const list = getBranches();
+    box.innerHTML = list.map((b, idx) => {
+      const cnt = state.students.filter(s => String(s.branch || '').toLowerCase() === b.name.toLowerCase()).length;
+      return `
+        <div class="surface-2 border rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-bold text-white-adapt truncate">${esc(b.name)} <span class="mono text-[10px] text-cyan-400">(${esc(b.code)})</span></p>
+            <p class="text-[11px] muted truncate">${esc(b.address || 'No address set')} &bull; ${cnt} student${cnt === 1 ? '' : 's'}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" data-rename-branch="${idx}" class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-300 font-bold text-[11px]">Rename</button>
+            <button type="button" data-del-branch="${idx}" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[11px]">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  (function wireDynamicBranches() {
+    syncBranchDropdowns();
+    const formBr = document.getElementById('form-add-branch');
+    if (formBr) {
+      formBr.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nm = String(document.getElementById('branch-name').value || '').trim();
+        const addr = String(document.getElementById('branch-addr').value || '').trim();
+        if (!nm) return;
+        if (nm.toLowerCase() === 'home tuition') { showToast('Home Tuition is already built-in'); return; }
+        const list = getBranches();
+        if (list.some(b => b.name.toLowerCase() === nm.toLowerCase())) { showToast('Branch "' + nm + '" already exists'); return; }
+        const code = nm.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 3) || 'BRN';
+        list.push({ name: nm, address: addr, code: code });
+        state.config.branches = list;
+        saveState();
+        formBr.reset();
+        syncBranchDropdowns();
+        renderBranchesSettings();
+        if (scriptUrl() && sessionToken) {
+          const res = await apiPost({ action: 'saveConfig', token: sessionToken, branches: list }, 15000);
+          showToast(res && res.ok ? ('Added branch "' + nm + '"!') : ((res && res.error) || 'Saved locally'));
+        } else showToast('Added branch "' + nm + '"');
+      });
+    }
+
+    const listEl = document.getElementById('custom-branches-list');
+    if (listEl) {
+      listEl.addEventListener('click', async (e) => {
+        const renBtn = e.target.closest('[data-rename-branch]');
+        const delBtn = e.target.closest('[data-del-branch]');
+        if (!renBtn && !delBtn) return;
+        const list = getBranches();
+
+        if (renBtn) {
+          const idx = Number(renBtn.dataset.renameBranch);
+          const b = list[idx];
+          if (!b) return;
+          const newName = prompt('New branch name:', b.name);
+          if (newName === null) return;
+          const cleanName = newName.trim();
+          if (!cleanName || cleanName.toLowerCase() === 'home tuition') { showToast('Invalid branch name'); return; }
+          const newAddr = prompt('Branch address / landmark (optional):', b.address || '');
+          if (newAddr === null) return;
+          const cleanAddr = newAddr.trim();
+          const oldName = b.name;
+
+          if (scriptUrl() && sessionToken) {
+            renBtn.disabled = true;
+            try {
+              const res = await apiPost({ action: 'renameBranch', token: sessionToken, oldName: oldName, newName: cleanName, newAddress: cleanAddr }, 25000);
+              if (res && res.ok) {
+                state.config.branches = res.branches;
+                if (oldName !== cleanName) {
+                  [state.students, state.exams, state.notices, state.materials, state.pendingAdmissions].forEach(arr => {
+                    (arr || []).forEach(it => { if (String(it.branch || '').toLowerCase() === oldName.toLowerCase()) it.branch = cleanName; });
+                  });
+                }
+                saveState();
+                syncBranchDropdowns();
+                renderBranchesSettings();
+                renderAll();
+                showToast('Renamed to "' + cleanName + '" (' + (res.updatedRows || 0) + ' records updated)!');
+              } else showToast((res && res.error) || 'Rename failed');
+            } catch (_) { showToast('Connection failed'); }
+            finally { renBtn.disabled = false; }
+          } else {
+            b.name = cleanName; b.address = cleanAddr;
+            state.config.branches = list;
+            saveState(); syncBranchDropdowns(); renderBranchesSettings();
+            showToast('Updated locally');
+          }
+          return;
+        }
+
+        if (delBtn) {
+          const idx = Number(delBtn.dataset.delBranch);
+          const b = list[idx];
+          if (!b) return;
+          if (list.length <= 1) { showToast('At least one coaching branch is required'); return; }
+          const cnt = state.students.filter(s => String(s.branch || '').toLowerCase() === b.name.toLowerCase()).length;
+          const warn = cnt > 0 ? ('Note: ' + cnt + ' existing student(s) still belong to "' + b.name + '" (they will NOT be deleted, only the branch option is removed). Continue?') : ('Delete branch "' + b.name + '"?');
+          if (!confirm(warn)) return;
+          const next = list.filter((_, i) => i !== idx);
+          state.config.branches = next;
+          saveState();
+          syncBranchDropdowns();
+          renderBranchesSettings();
+          if (scriptUrl() && sessionToken) {
+            const res = await apiPost({ action: 'saveConfig', token: sessionToken, branches: next }, 15000);
+            showToast(res && res.ok ? ('Deleted branch "' + b.name + '"') : ((res && res.error) || 'Removed locally'));
+          } else showToast('Deleted branch "' + b.name + '"');
+        }
       });
     }
   })();
