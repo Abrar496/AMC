@@ -40,7 +40,7 @@
     gap: 12px;
     box-sizing: border-box;
   }
-  .amc-a4-sheet.layout-3, .amc-a4-sheet.layout-4 { grid-template-columns: 1fr; }
+  .amc-a4-sheet.layout-1, .amc-a4-sheet.layout-2, .amc-a4-sheet.layout-3, .amc-a4-sheet.layout-4 { grid-template-columns: 1fr; }
   .amc-admit-card {
     border: 1.5px dashed #64748b;
     border-radius: 7px;
@@ -73,6 +73,8 @@
   .amc-pdf-stage { width: 740px !important; background: #ffffff !important; color: #0f172a !important; padding: 0 !important; margin: 0 !important; }
   .amc-pdf-stage .amc-sheet-label { display: none !important; }
   .amc-pdf-stage .amc-a4-sheet { width: 740px !important; height: 1012px !important; min-height: 1012px !important; max-height: 1012px !important; margin: 0 !important; padding: 4px !important; border: none !important; border-radius: 0 !important; gap: 8px !important; overflow: hidden !important; box-sizing: border-box !important; }
+  .amc-pdf-stage .amc-a4-sheet.layout-1 { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+  .amc-pdf-stage .amc-a4-sheet.layout-2 { grid-template-columns: 1fr !important; grid-template-rows: repeat(2, 1fr) !important; }
   .amc-pdf-stage .amc-a4-sheet.layout-3 { grid-template-columns: 1fr !important; grid-template-rows: repeat(3, 1fr) !important; }
   .amc-pdf-stage .amc-a4-sheet.layout-4 { grid-template-columns: 1fr !important; grid-template-rows: repeat(4, 1fr) !important; }
 
@@ -96,6 +98,8 @@
       break-after: page;
     }
     .amc-a4-sheet:last-child { page-break-after: auto; break-after: auto; }
+    .amc-a4-sheet.layout-1 { grid-template-columns: 1fr !important; grid-template-rows: 1fr !important; }
+    .amc-a4-sheet.layout-2 { grid-template-columns: 1fr !important; grid-template-rows: repeat(2, 1fr) !important; }
     .amc-a4-sheet.layout-3 { grid-template-columns: 1fr !important; grid-template-rows: repeat(3, 1fr) !important; }
     .amc-a4-sheet.layout-4 { grid-template-columns: 1fr !important; grid-template-rows: repeat(4, 1fr) !important; }
     .amc-admit-card { page-break-inside: avoid; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -416,6 +420,7 @@
             <button id="btn-result-pdf" type="button" style="background:#059669;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">Result PDF</button>
             <button id="btn-charge-exam-fee" type="button" style="background:#d97706;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">+ Exam Fee</button>
             <button id="btn-admit-cards" type="button" style="background:#4f46e5;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">Admit Cards (A4)</button>
+            <button id="btn-monthly-perf-cards" type="button" style="background:#0d9488;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shadow">Monthly Perf. (A4)</button>
             <button id="btn-save-batch-marks" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">Save All Marks</button>
           </div>
         </div>
@@ -1393,6 +1398,35 @@
         <div id="admit-student-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 overflow-y-auto pr-1" style="max-height:145px;"></div>
       </div>
     </div>
+    <div id="perf-controls-bar" class="no-print hidden flex flex-col gap-2 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-300">Month:</span>
+          <input id="perf-month" type="month" class="inp border rounded-lg px-2 py-1 text-xs" />
+        </label>
+        <label class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-300">Per A4:</span>
+          <select id="perf-per-page" class="inp border rounded-lg px-2 py-1 text-xs">
+            <option value="2" selected>2 per A4 (Half-Page Cut)</option>
+            <option value="1">1 per A4 (Full Page)</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input id="perf-show-fees" type="checkbox" checked style="accent-color:#14b8a6;" />
+          <span class="text-[11px] font-semibold text-slate-300">Include Fee Status</span>
+        </label>
+        <button id="perf-toggle-students" type="button" style="background:#334155;color:#e2e8f0;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Select Students &#9662;</button>
+        <span id="perf-page-summary" class="ml-auto text-[11px] font-bold text-teal-300"></span>
+      </div>
+      <div id="perf-student-picker" class="pt-2 border-t border-slate-700/60 space-y-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input id="perf-student-search" type="text" placeholder="Filter student by name or ID..." class="inp border rounded-lg px-2.5 py-1 text-xs flex-1" style="min-width:160px;" />
+          <button id="perf-select-all" type="button" style="background:#0d9488;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Select All</button>
+          <button id="perf-select-none" type="button" style="background:#475569;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Clear</button>
+        </div>
+        <div id="perf-student-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 overflow-y-auto pr-1" style="max-height:145px;"></div>
+      </div>
+    </div>
     <div id="print-sheet" class="bg-white text-slate-900 p-4 border border-slate-200 rounded-xl"></div>
   </div>
 </div>
@@ -1463,6 +1497,7 @@
   var waShareMatId = '';
   var stuAlertsShowAll = false;
   var pdfViewerZoom = 100;
+  var perfExcludedIds = new Set();
   const GUEST_KEY = 'amc_guardian_state_v1';      // guardian data is kept SEPARATE from the teacher's data
 
   const defaultState = {
@@ -2744,10 +2779,14 @@
     activePdfGuardianPhone = normPhone(guardianPhone || '');
     document.getElementById('print-modal-title').textContent = title;
     const sheetEl = document.getElementById('print-sheet');
-    sheetEl.classList.toggle('admit-mode', !!isAdmitMode);
+    const isPerfMode = isAdmitMode === 'perf';
+    const isCardSheet = !!isAdmitMode;
+    sheetEl.classList.toggle('admit-mode', isCardSheet);
     sheetEl.innerHTML = html;
-    const bar = document.getElementById('admit-controls-bar');
-    if (bar) bar.classList.toggle('hidden', !isAdmitMode);
+    const admitBar = document.getElementById('admit-controls-bar');
+    if (admitBar) admitBar.classList.toggle('hidden', !(isCardSheet && !isPerfMode));
+    const perfBar = document.getElementById('perf-controls-bar');
+    if (perfBar) perfBar.classList.toggle('hidden', !isPerfMode);
     document.getElementById('modal-print').classList.remove('hidden');
   }
 
@@ -3063,6 +3102,239 @@
     }).join('');
 
     openPrintModal('Admit Cards — ' + exam.title, htmlPages, '', true);
+  }
+
+  function formatMonthLabel(ym) {
+    const parts = String(ym || '').split('-');
+    if (parts.length !== 2) return ym || '';
+    const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const mIdx = parseInt(parts[1], 10) - 1;
+    return (months[mIdx] || parts[1]) + ' ' + parts[0];
+  }
+
+  function renderPerfStudentPicker(eligible) {
+    const listEl = document.getElementById('perf-student-list');
+    if (!listEl) return;
+    const q = String((document.getElementById('perf-student-search') || {}).value || '').trim().toLowerCase();
+    const visible = q
+      ? eligible.filter(s => String(s.name || '').toLowerCase().includes(q) || String(s.id || '').toLowerCase().includes(q))
+      : eligible;
+    if (!visible.length) {
+      listEl.innerHTML = '<div class="text-[11px] text-slate-400 col-span-full py-2 text-center">No matching students</div>';
+      return;
+    }
+    listEl.innerHTML = visible.map(s => {
+      const checked = !perfExcludedIds.has(String(s.id));
+      return `<label class="flex items-center gap-2 px-2 py-1.5 rounded-lg border cursor-pointer select-none" style="background:${checked ? 'rgba(13,148,136,0.16)' : 'rgba(15,23,42,0.45)'};border-color:${checked ? 'rgba(45,212,191,0.45)' : 'rgba(71,85,105,0.5)'};">
+        <input type="checkbox" class="perf-stu-cb" data-sid="${esc(s.id)}" ${checked ? 'checked' : ''} style="accent-color:#14b8a6;width:14px;height:14px;flex-shrink:0;" />
+        <span class="min-w-0 truncate text-[11px] font-semibold" style="color:${checked ? '#f8fafc' : '#94a3b8'};">${esc(s.name)} <span style="opacity:0.7;font-weight:500;">(${esc(s.id)})</span></span>
+      </label>`;
+    }).join('');
+    listEl.querySelectorAll('.perf-stu-cb').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const sid = String(cb.getAttribute('data-sid') || '');
+        if (cb.checked) perfExcludedIds.delete(sid);
+        else perfExcludedIds.add(sid);
+        renderMonthlyPerfCardsModal(true);
+      });
+    });
+  }
+
+  function renderMonthlyPerfCardsModal(preserveScroll) {
+    const monthInp = document.getElementById('perf-month');
+    if (monthInp && !monthInp.value) {
+      const d = new Date();
+      monthInp.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    }
+    const ym = (monthInp && monthInp.value) || new Date().toISOString().slice(0, 7);
+    const monthLabel = formatMonthLabel(ym);
+    const perPage = Number((document.getElementById('perf-per-page') || {}).value) === 1 ? 1 : 2;
+    const showFees = !!(document.getElementById('perf-show-fees') && document.getElementById('perf-show-fees').checked);
+    const compact = perPage === 2;
+
+    const eligible = filteredStudents().filter(s => String(s.classYear || '').toLowerCase().indexOf('graduat') === -1);
+    if (!eligible.length) { showToast('No students found in current filter'); return; }
+
+    const listEl = document.getElementById('perf-student-list');
+    const prevScroll = preserveScroll && listEl ? listEl.scrollTop : 0;
+    renderPerfStudentPicker(eligible);
+    if (preserveScroll && listEl) listEl.scrollTop = prevScroll;
+
+    const list = eligible.filter(s => !perfExcludedIds.has(String(s.id)));
+    const toggleBtn = document.getElementById('perf-toggle-students');
+    const pickerEl = document.getElementById('perf-student-picker');
+    if (toggleBtn) {
+      const isOpen = pickerEl && !pickerEl.classList.contains('hidden');
+      toggleBtn.textContent = 'Select Students (' + list.length + '/' + eligible.length + ') ' + (isOpen ? '▴' : '▾');
+    }
+    if (!list.length) {
+      const sumEl0 = document.getElementById('perf-page-summary');
+      if (sumEl0) sumEl0.textContent = '0/' + eligible.length + ' selected • 0 A4 pages';
+      openPrintModal('Monthly Performance — ' + monthLabel, '<div style="padding:32px;text-align:center;color:#64748b;font-size:13px;font-weight:600;">No students selected. Check at least one student above to generate performance cards.</div>', '', 'perf');
+      return;
+    }
+
+    const pages = [];
+    for (let i = 0; i < list.length; i += perPage) pages.push(list.slice(i, i + perPage));
+    const sumEl = document.getElementById('perf-page-summary');
+    if (sumEl) sumEl.textContent = list.length + '/' + eligible.length + ' selected • ' + pages.length + ' A4 page(s)';
+
+    const htmlPages = pages.map((pageStudents, pIdx) => {
+      const cards = pageStudents.map(s => {
+        const isHT = s.branch === 'Home Tuition';
+        const subline = isHT
+          ? 'Home Tuition Service &bull; Mobile: 01616397272'
+          : (branchAddressLine() + ' &bull; Mobile: 01616397272');
+
+        // Monthly attendance for this student
+        let pCnt = 0, aCnt = 0, lCnt = 0;
+        Object.keys(state.attendance || {}).forEach(dt => {
+          if (String(dt).slice(0, 7) !== ym) return;
+          const st = (state.attendance[dt] || {})[s.id];
+          if (st === 'P') pCnt++;
+          else if (st === 'A') aCnt++;
+          else if (st === 'L') lCnt++;
+        });
+        const attTotal = pCnt + aCnt + lCnt;
+        const attPct = attTotal > 0 ? Math.round(((pCnt + lCnt) / attTotal) * 100) : null;
+
+        // Monthly exams for this student
+        const stuExams = (state.exams || []).filter(ex => {
+          const dt = String(ex.dateTime || '').slice(0, 7);
+          if (dt !== ym) return false;
+          const hasScore = ex.scores && ex.scores[s.id];
+          return hasScore || examsForStudent(s).some(e => e.id === ex.id);
+        }).sort((a, b) => String(a.dateTime || '').localeCompare(String(b.dateTime || '')));
+
+        let pctSum = 0, satCount = 0;
+        const examRows = stuExams.map(ex => {
+          const maxT = (Number(ex.cqMax) || 0) + (Number(ex.mcqMax) || 0) + (Number(ex.pracMax) || 0);
+          const sc = ex.scores && ex.scores[s.id];
+          const dtShort = String(ex.dateTime || '').slice(0, 10);
+          if (!sc) {
+            return { title: ex.title, date: dtShort, detail: '—', score: 'Not graded', pct: null, status: 'Pending', color: '#64748b' };
+          }
+          if (isScoreAbsent(sc)) {
+            return { title: ex.title, date: dtShort, detail: '—', score: 'Absent', pct: null, status: 'Absent', color: '#dc2626' };
+          }
+          const cq = Number(sc.cq) || 0, mcq = Number(sc.mcq) || 0, prac = Number(sc.prac) || 0;
+          const tot = cq + mcq + prac;
+          const pct = maxT > 0 ? Math.round((tot / maxT) * 100) : 0;
+          pctSum += pct; satCount++;
+          const parts = [];
+          if (Number(ex.cqMax) > 0) parts.push('CQ ' + cq + '/' + ex.cqMax);
+          if (Number(ex.mcqMax) > 0) parts.push('MCQ ' + mcq + '/' + ex.mcqMax);
+          if (Number(ex.pracMax) > 0) parts.push('Pr ' + prac + '/' + ex.pracMax);
+          const col = pct >= 80 ? '#059669' : pct >= 50 ? '#0284c7' : '#dc2626';
+          return { title: ex.title, date: dtShort, detail: parts.join(', ') || 'Written', score: tot + (maxT ? '/' + maxT : ''), pct: pct, status: pct + '%', color: col };
+        });
+
+        const avgPct = satCount > 0 ? Math.round(pctSum / satCount) : null;
+        const ledger = calcLedger(s);
+        let remark = 'Keep up regular practice and timely homework submission.';
+        if (avgPct !== null && avgPct >= 80 && (attPct === null || attPct >= 80)) {
+          remark = 'Excellent monthly performance and strong consistency. Keep it up!';
+        } else if (avgPct !== null && avgPct < 50) {
+          remark = 'Needs urgent attention — exam average is below 50%. Guardian supervision recommended.';
+        } else if (attPct !== null && attPct < 75) {
+          remark = 'Attendance is below 75% this month. Regular class attendance is essential for progress.';
+        } else if (avgPct !== null && avgPct >= 60) {
+          remark = 'Good effort this month — focus on weak chapters to reach 80%+.';
+        }
+
+        const maxRows = compact ? 5 : 12;
+        const shownRows = examRows.slice(0, maxRows);
+        const extraRows = Math.max(0, examRows.length - shownRows.length);
+
+        const tableHtml = shownRows.length
+          ? `<table style="width:100%;border-collapse:collapse;font-size:${compact ? '9px' : '10.5px'};">
+              <thead>
+                <tr style="background:#f1f5f9;color:#334155;text-align:left;">
+                  <th style="padding:3px 5px;border:1px solid #cbd5e1;">Exam / Class Test</th>
+                  <th style="padding:3px 5px;border:1px solid #cbd5e1;width:72px;">Date</th>
+                  <th style="padding:3px 5px;border:1px solid #cbd5e1;">Breakdown</th>
+                  <th style="padding:3px 5px;border:1px solid #cbd5e1;width:58px;text-align:center;">Score</th>
+                  <th style="padding:3px 5px;border:1px solid #cbd5e1;width:52px;text-align:center;">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${shownRows.map(r => `
+                  <tr>
+                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;font-weight:700;color:#0f172a;">${esc(r.title)}</td>
+                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;color:#475569;">${esc(r.date)}</td>
+                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;color:#334155;">${esc(r.detail)}</td>
+                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${esc(r.score)}</td>
+                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;font-weight:800;color:${r.color};">${esc(r.status)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>${extraRows > 0 ? `<div style="font-size:8.5px;color:#64748b;margin-top:2px;">+ ${extraRows} more exam(s) recorded this month</div>` : ''}`
+          : `<div style="border:1px dashed #cbd5e1;border-radius:4px;padding:8px;text-align:center;font-size:${compact ? '9.5px' : '11px'};color:#64748b;">No exams recorded for ${esc(monthLabel)}.</div>`;
+
+        const kpiCols = showFees ? 'repeat(3,1fr)' : 'repeat(2,1fr)';
+        const photoSz = compact ? 42 : 56;
+        return `<div class="amc-admit-card" style="padding:${compact ? '7px 9px' : '12px 14px'};">
+          <div class="amc-admit-inner" style="padding:${compact ? '8px 11px' : '14px 16px'};gap:${compact ? '6px' : '10px'};justify-content:space-between;">
+            <!-- Header -->
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px solid #0f172a;padding-bottom:${compact ? '4px' : '7px'};">
+              <div>
+                <div style="font-size:${compact ? '12.5px' : '15px'};font-weight:900;letter-spacing:0.4px;color:#0f172a;">ABRAR MATH COACHING</div>
+                <div style="font-size:${compact ? '8.5px' : '10px'};color:#475569;">Md. Nurul Abrar &bull; Lecturer (Math), IPSC, Ctg &bull; ${subline}</div>
+              </div>
+              <div style="text-align:right;flex-shrink:0;">
+                <span style="display:inline-block;background:#ccfbf1;color:#115e59;border:1px solid #5eead4;border-radius:4px;padding:2px 7px;font-size:${compact ? '8px' : '9.5px'};font-weight:900;text-transform:uppercase;">Monthly Performance Report</span>
+                <div style="font-size:${compact ? '9px' : '10.5px'};font-weight:800;color:#0f172a;margin-top:2px;">${esc(monthLabel)}</div>
+              </div>
+            </div>
+
+            <!-- Student Info -->
+            <div style="display:flex;align-items:center;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:${compact ? '5px 8px' : '8px 10px'};">
+              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:1.5px;background:#fff;flex-shrink:0;">${buildAdmitPhotoHtml(s, photoSz, photoSz)}</div>
+              <div style="flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:${compact ? '9.5px' : '11px'};">
+                <div><span style="color:#64748b;">Student:</span> <strong style="color:#0f172a;">${esc(s.name)}</strong></div>
+                <div><span style="color:#64748b;">Student ID:</span> <strong style="color:#0369a1;">${esc(s.id)}</strong></div>
+                <div><span style="color:#64748b;">Class:</span> <strong>${esc(s.classYear || '—')}</strong></div>
+                <div><span style="color:#64748b;">Batch:</span> <strong>${esc(s.branch || '—')}${s.slot ? ' • ' + esc(s.slot) : ''}</strong></div>
+              </div>
+            </div>
+
+            <!-- KPI Summary -->
+            <div style="display:grid;grid-template-columns:${kpiCols};gap:7px;">
+              <div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '7px 10px'};background:#ffffff;">
+                <div style="font-size:${compact ? '8px' : '9px'};font-weight:700;color:#64748b;text-transform:uppercase;">Attendance (${esc(monthLabel.split(' ')[0])})</div>
+                <div style="font-size:${compact ? '12px' : '14px'};font-weight:900;color:${attPct !== null && attPct < 75 ? '#dc2626' : '#059669'};">${attPct !== null ? attPct + '%' : '—'} <span style="font-size:${compact ? '8.5px' : '10px'};font-weight:700;color:#334155;">(${pCnt}P / ${aCnt}A${lCnt ? ' / ' + lCnt + 'L' : ''})</span></div>
+              </div>
+              <div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '7px 10px'};background:#ffffff;">
+                <div style="font-size:${compact ? '8px' : '9px'};font-weight:700;color:#64748b;text-transform:uppercase;">Exam Average</div>
+                <div style="font-size:${compact ? '12px' : '14px'};font-weight:900;color:${avgPct !== null && avgPct < 50 ? '#dc2626' : '#0284c7'};">${avgPct !== null ? avgPct + '%' : '—'} <span style="font-size:${compact ? '8.5px' : '10px'};font-weight:700;color:#334155;">(${satCount} exam${satCount === 1 ? '' : 's'})</span></div>
+              </div>
+              ${showFees ? `<div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '7px 10px'};background:#ffffff;">
+                <div style="font-size:${compact ? '8px' : '9px'};font-weight:700;color:#64748b;text-transform:uppercase;">Fee Status</div>
+                <div style="font-size:${compact ? '11px' : '13px'};font-weight:900;color:${ledger.due > 0 ? '#d97706' : '#059669'};">${ledger.due > 0 ? ('Due: ' + ledger.due + ' BDT') : 'All Clear'} <span style="font-size:${compact ? '8.5px' : '9.5px'};font-weight:600;color:#475569;">(Paid ${ledger.paid})</span></div>
+              </div>` : ''}
+            </div>
+
+            <!-- Exam Results Table -->
+            <div style="flex:1;">${tableHtml}</div>
+
+            <!-- Teacher Remark -->
+            <div style="background:#f8fafc;border-left:3px solid #0d9488;padding:${compact ? '4px 7px' : '6px 9px'};font-size:${compact ? '8.8px' : '10px'};color:#334155;">
+              <strong style="color:#0f172a;">Teacher's Remark:</strong> ${esc(remark)}
+            </div>
+
+            <!-- Signatures -->
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:${compact ? '6px' : '10px'};margin-top:2px;font-size:${compact ? '8.5px' : '10px'};">
+              <div style="text-align:center;"><div style="width:110px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Guardian Signature</strong></div>
+              <div style="font-size:${compact ? '7.5px' : '8.5px'};color:#64748b;text-align:center;">Please sign &amp; discuss progress with your ward.</div>
+              <div style="text-align:center;"><div style="width:115px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Md. Nurul Abrar (Teacher)</strong></div>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      return `<div class="no-print amc-sheet-label" style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 6px 0;">A4 Sheet ${pIdx + 1} of ${pages.length} (${perPage}/page — ${compact ? 'dashed cut-line' : 'full page'})</div><div class="amc-a4-sheet layout-${perPage}">${cards}</div>`;
+    }).join('');
+
+    openPrintModal('Monthly Performance — ' + monthLabel, htmlPages, '', 'perf');
   }
 
   function pdfHeaderHtml(docSubtitle, rightHtml, isHomeTuition) {
@@ -4426,6 +4698,42 @@
     if (!exam) return;
     getAdmitEligibleStudents(exam).forEach(s => admitExcludedIds.add(String(s.id)));
     renderAdmitCardsModal(true);
+  });
+
+  const perfCardsBtn = document.getElementById('btn-monthly-perf-cards');
+  if (perfCardsBtn) perfCardsBtn.addEventListener('click', () => {
+    perfExcludedIds.clear();
+    const sInp = document.getElementById('perf-student-search');
+    if (sInp) sInp.value = '';
+    renderMonthlyPerfCardsModal(false);
+  });
+  ['perf-month', 'perf-per-page', 'perf-show-fees'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', () => renderMonthlyPerfCardsModal(true));
+  });
+  const perfToggleBtn = document.getElementById('perf-toggle-students');
+  if (perfToggleBtn) perfToggleBtn.addEventListener('click', () => {
+    const picker = document.getElementById('perf-student-picker');
+    if (!picker) return;
+    picker.classList.toggle('hidden');
+    const eligible = filteredStudents().filter(s => String(s.classYear || '').toLowerCase().indexOf('graduat') === -1);
+    const selCount = eligible.filter(s => !perfExcludedIds.has(String(s.id))).length;
+    perfToggleBtn.textContent = 'Select Students (' + selCount + '/' + eligible.length + ') ' + (picker.classList.contains('hidden') ? '▾' : '▴');
+  });
+  const perfSearchInp = document.getElementById('perf-student-search');
+  if (perfSearchInp) perfSearchInp.addEventListener('input', () => {
+    const eligible = filteredStudents().filter(s => String(s.classYear || '').toLowerCase().indexOf('graduat') === -1);
+    renderPerfStudentPicker(eligible);
+  });
+  const perfAllBtn = document.getElementById('perf-select-all');
+  if (perfAllBtn) perfAllBtn.addEventListener('click', () => {
+    perfExcludedIds.clear();
+    renderMonthlyPerfCardsModal(true);
+  });
+  const perfNoneBtn = document.getElementById('perf-select-none');
+  if (perfNoneBtn) perfNoneBtn.addEventListener('click', () => {
+    filteredStudents().filter(s => String(s.classYear || '').toLowerCase().indexOf('graduat') === -1).forEach(s => perfExcludedIds.add(String(s.id)));
+    renderMonthlyPerfCardsModal(true);
   });
 
   // Support scanning Student Marks QR (?view=marks&studentId=AMC-...)
@@ -6692,7 +7000,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     const listEl = document.getElementById('exam-weak-list');
     const metaEl = document.getElementById('exam-weak-meta');
     if (!listEl) return;
-    const selEl = document.getElementById('marks-exam-select');
+    const selEl = document.getElementById('select-exam-marks');
     const selId = selEl ? selEl.value : '';
     const exam = state.exams.find(e => e.id === selId) || state.exams.filter(e => !isExamArchived(e)).sort((a, b) => String(b.dateTime).localeCompare(String(a.dateTime)))[0];
     if (!exam) {
