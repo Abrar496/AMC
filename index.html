@@ -1423,24 +1423,31 @@
 
 <!-- Protected View-Only PDF Viewer Modal (blocks download & triggers Android FLAG_SECURE) -->
 <div id="modal-pdf-viewer" class="hidden fixed inset-0 flex flex-col select-none" style="z-index:9999;background:#020617;width:100vw;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);">
-  <div class="flex items-center justify-between gap-2 px-3 py-2.5" style="background:#0f172a;border-bottom:1px solid #334155;flex-shrink:0;">
-    <div class="min-w-0 flex items-center gap-2">
-      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background:rgba(245,158,11,0.22);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);">&#128274; VIEW ONLY</span>
+  <div class="flex items-center justify-between gap-2 px-3 py-2" style="background:#0f172a;border-bottom:1px solid #334155;flex-shrink:0;">
+    <div class="min-w-0 flex items-center gap-1.5">
+      <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold shrink-0" style="background:rgba(245,158,11,0.22);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);">&#128274;</span>
       <p id="pdf-viewer-title" class="text-xs font-bold text-white truncate">Protected Study Material</p>
     </div>
-    <button id="btn-close-pdf-viewer" type="button" style="background:#f43f5e;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Close &times;</button>
+    <div class="flex items-center gap-1 shrink-0">
+      <button id="btn-pdf-zoom-out" type="button" title="Zoom out" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;" class="px-2 py-1 rounded-lg text-xs font-extrabold">&minus;</button>
+      <button id="btn-pdf-zoom-reset" type="button" title="Reset zoom" style="background:#1e293b;color:#38bdf8;border:1px solid #475569;min-width:44px;" class="px-1.5 py-1 rounded-lg text-[11px] font-bold">100%</button>
+      <button id="btn-pdf-zoom-in" type="button" title="Zoom in" style="background:#1e293b;color:#e2e8f0;border:1px solid #475569;" class="px-2 py-1 rounded-lg text-xs font-extrabold">+</button>
+      <button id="btn-close-pdf-viewer" type="button" style="background:#f43f5e;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-xs font-bold ml-1">&times;</button>
+    </div>
   </div>
-  <div style="position:relative;flex:1 1 auto;min-height:0;width:100%;background:#0f172a;overflow:hidden;">
-    <iframe id="pdf-viewer-frame" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#ffffff;" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
-    <!-- Transparent shield over Google Drive preview's top-right pop-out button -->
-    <div title="Download & Pop-out Disabled" style="position:absolute;top:0;right:0;width:86px;height:66px;z-index:20;background:transparent;"></div>
+  <div id="pdf-viewer-scroll" style="position:relative;flex:1 1 auto;min-height:0;width:100%;background:#0f172a;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;">
+    <div id="pdf-viewer-stage" style="position:relative;width:100%;height:100%;min-width:100%;min-height:100%;">
+      <iframe id="pdf-viewer-frame" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#ffffff;" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+      <!-- Transparent shield over Google Drive preview's top-right pop-out button -->
+      <div title="Download & Pop-out Disabled" style="position:absolute;top:0;right:0;width:86px;height:66px;z-index:20;background:transparent;"></div>
+    </div>
     <!-- Subtle student watermark -->
-    <div id="pdf-viewer-watermark" style="position:absolute;inset:0;z-index:15;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+    <div id="pdf-viewer-watermark" style="position:fixed;inset:52px 0 28px 0;z-index:15;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;">
       <div id="pdf-viewer-wm-text" style="transform:rotate(-28deg);font-size:16px;font-weight:900;letter-spacing:2px;color:rgba(15,23,42,0.14);text-align:center;white-space:nowrap;user-select:none;"></div>
     </div>
   </div>
   <div class="px-3 py-1.5 text-[10px] text-center" style="background:#0f172a;border-top:1px solid #1e293b;color:#94a3b8;flex-shrink:0;">
-    Protected View-Only Document &bull; Downloading &amp; screenshots are restricted for this file
+    Protected View-Only &bull; Use + / &minus; or pinch to zoom &bull; Downloads restricted
   </div>
 </div>
 
@@ -1455,6 +1462,7 @@
   var pendingOpenMatId = '';
   var waShareMatId = '';
   var stuAlertsShowAll = false;
+  var pdfViewerZoom = 100;
   const GUEST_KEY = 'amc_guardian_state_v1';      // guardian data is kept SEPARATE from the teacher's data
 
   const defaultState = {
@@ -5383,8 +5391,20 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     if (alertsM) alertsM.classList.add('hidden');
     setAppSecureScreen(true);
     document.body.style.overflow = 'hidden';
+    applyPdfViewerZoom(100);
     frame.src = prevUrl;
     modal.classList.remove('hidden');
+  }
+
+  function applyPdfViewerZoom(pct) {
+    pdfViewerZoom = Math.max(100, Math.min(250, Number(pct) || 100));
+    const stage = document.getElementById('pdf-viewer-stage');
+    const label = document.getElementById('btn-pdf-zoom-reset');
+    if (stage) {
+      stage.style.width = pdfViewerZoom + '%';
+      stage.style.height = pdfViewerZoom + '%';
+    }
+    if (label) label.textContent = pdfViewerZoom + '%';
   }
 
   function closeViewOnlyPdfModal() {
@@ -5392,6 +5412,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     const frame = document.getElementById('pdf-viewer-frame');
     if (modal) modal.classList.add('hidden');
     if (frame) frame.src = 'about:blank';
+    applyPdfViewerZoom(100);
     document.body.style.overflow = '';
     setAppSecureScreen(false);
   }
@@ -6313,6 +6334,18 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       if (e.target.closest('#btn-toggle-older-alerts')) {
         stuAlertsShowAll = !stuAlertsShowAll;
         renderStudentAlertsModal();
+        return;
+      }
+      if (e.target.closest('#btn-pdf-zoom-in')) {
+        applyPdfViewerZoom(pdfViewerZoom + 25);
+        return;
+      }
+      if (e.target.closest('#btn-pdf-zoom-out')) {
+        applyPdfViewerZoom(pdfViewerZoom - 25);
+        return;
+      }
+      if (e.target.closest('#btn-pdf-zoom-reset')) {
+        applyPdfViewerZoom(100);
         return;
       }
       if (e.target.closest('#btn-close-pdf-viewer')) {
