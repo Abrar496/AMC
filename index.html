@@ -810,19 +810,19 @@
 </div>
 
 <!-- MODAL: STUDENT NOTIFICATIONS & UPDATES INBOX -->
-<div id="modal-stu-alerts" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3">
-  <div class="surface border rounded-2xl max-w-xl w-full max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
-    <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/40">
-      <div>
+<div id="modal-stu-alerts" class="no-print hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-3" style="padding-top:max(18px, env(safe-area-inset-top));padding-bottom:max(18px, env(safe-area-inset-bottom));">
+  <div class="surface border rounded-2xl max-w-xl w-full flex flex-col overflow-hidden shadow-2xl" style="max-height:80vh;">
+    <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-700/40 shrink-0">
+      <div class="min-w-0">
         <h3 class="text-sm font-bold text-white-adapt">&#128276; Notifications &amp; Updates</h3>
-        <p class="text-[11px] muted">New notes, exam results, absences, fines &amp; due reminders</p>
+        <p class="text-[11px] muted">Showing recent alerts &bull; tap any note alert to open it</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="btn-refresh-stu-alerts" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-bold">&#8635; Check Now</button>
         <button data-close="modal-stu-alerts" type="button" class="muted text-xl font-bold px-1.5">&times;</button>
       </div>
     </div>
-    <div id="stu-alerts-list" class="p-4 space-y-2 overflow-y-auto flex-1 text-xs"></div>
+    <div id="stu-alerts-list" class="p-3.5 space-y-2 overflow-y-auto flex-1 text-xs" style="-webkit-overflow-scrolling:touch;"></div>
   </div>
 </div>
 
@@ -1454,6 +1454,7 @@
   var admitExcludedIds = new Set();
   var pendingOpenMatId = '';
   var waShareMatId = '';
+  var stuAlertsShowAll = false;
   const GUEST_KEY = 'amc_guardian_state_v1';      // guardian data is kept SEPARATE from the teacher's data
 
   const defaultState = {
@@ -3213,7 +3214,7 @@
       return;
     }
     box.innerHTML = state.pendingAdmissions.map(p => `
-      <div class="surface-2 border rounded-xl p-3 space-y-2 text-xs">
+      <div data-mat-card-id="${esc(m.id)}" class="surface-2 border rounded-xl p-3 space-y-2 text-xs">
         <div class="flex justify-between">
           <strong class="text-white-adapt">${esc(p.name)} (${esc(p.classYear)})</strong>
           <span class="muted">${esc(p.branch)} &bull; ${esc(p.slot)}</span>
@@ -5121,33 +5122,148 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     return map[String(t || '').toLowerCase()] || { label: 'Update', cls: 'bg-slate-600/40 text-slate-200' };
   }
 
+  function dedupeStudentAlerts(rawList) {
+    const seen = new Set();
+    const out = [];
+    (rawList || []).forEach(a => {
+      const key = [String(a.type || ''), String(a.title || '').trim(), String(a.message || '').trim()].join('|').toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push(a);
+    });
+    return out;
+  }
+
+  function findMaterialForAlert(a, s) {
+    const allForStu = (state.materials || []).filter(m => materialForStudent(m, s));
+    if (!allForStu.length) return null;
+    if (a.refId) {
+      const byId = allForStu.find(m => String(m.id) === String(a.refId) || String(m.materialId) === String(a.refId));
+      if (byId) return byId;
+    }
+    const titleClean = String(a.title || '').replace(/^New\s+[^:]+:\s*/i, '').trim().toLowerCase();
+    if (titleClean) {
+      const byTitle = allForStu.find(m => String(m.title || '').trim().toLowerCase() === titleClean || String(m.title || '').toLowerCase().includes(titleClean));
+      if (byTitle) return byTitle;
+    }
+    const msgLower = String(a.message || '').toLowerCase();
+    if (msgLower) {
+      const byCh = allForStu.find(m => m.chapter && msgLower.includes(String(m.chapter).toLowerCase()));
+      if (byCh) return byCh;
+    }
+    return null;
+  }
+
+  function openAlertTarget(alertIdx) {
+    const sel = document.getElementById('student-portal-select');
+    const vs = viewStudents();
+    const s = vs.find(x => x.id === (sel ? sel.value : '')) || vs[0];
+    if (!s) return;
+    const deduped = dedupeStudentAlerts(getAlertsForStudent(s));
+    const a = deduped[alertIdx];
+    if (!a) return;
+    const modal = document.getElementById('modal-stu-alerts');
+    if (modal) modal.classList.add('hidden');
+
+    const t = String(a.type || '').toLowerCase();
+    if (t === 'note') {
+      const mat = findMaterialForAlert(a, s);
+      if (mat) {
+        // Clear filters so the chapter folder is guaranteed visible
+        const pSel = document.getElementById('stu-mat-paper');
+        const cSel = document.getElementById('stu-mat-chapter');
+        const sInp = document.getElementById('stu-mat-search');
+        if (pSel) pSel.value = 'ALL';
+        if (cSel) cSel.value = 'ALL';
+        if (sInp) sInp.value = '';
+        activeStuMatCat = 'ALL';
+        studentMatNav.paper = mat.paper || 'General';
+        studentMatNav.chapter = String(mat.chapter || 'General').trim() || 'General';
+        renderStudentMaterials(s);
+        setTimeout(() => {
+          const card = document.querySelector('[data-mat-card-id="' + CSS.escape(String(mat.id)) + '"]') || document.getElementById('student-materials-list');
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.style.boxShadow = '0 0 0 2px #22d3ee';
+            setTimeout(() => { card.style.boxShadow = ''; }, 2400);
+          }
+        }, 120);
+        return;
+      }
+      const mList = document.getElementById('student-materials-list');
+      if (mList) mList.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (t === 'result') {
+      const el = document.getElementById('student-marks-list');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (t === 'due' || t === 'payment' || t === 'fine') {
+      const el = document.getElementById('student-fee-detail');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (t === 'exam') {
+      const el = document.getElementById('student-exam-alerts');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (t === 'notice') {
+      const el = document.getElementById('student-notices');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+  }
+
   function renderStudentAlertsModal() {
     const sel = document.getElementById('student-portal-select');
     const vs = viewStudents();
     const s = vs.find(x => x.id === (sel ? sel.value : '')) || vs[0];
     const box = document.getElementById('stu-alerts-list');
     if (!box || !s) return;
-    const list = getAlertsForStudent(s);
-    if (list.length) {
-      try { localStorage.setItem('amc_alerts_read_' + String(s.id), String(list[0].createdAt || new Date().toISOString())); } catch (_) {}
+    const deduped = dedupeStudentAlerts(getAlertsForStudent(s));
+    if (deduped.length) {
+      try { localStorage.setItem('amc_alerts_read_' + String(s.id), String(deduped[0].createdAt || new Date().toISOString())); } catch (_) {}
       updateStudentAlertsBadge(s);
     }
-    if (!list.length) {
+    if (!deduped.length) {
       box.innerHTML = '<div class="surface-2 border rounded-xl p-5 text-center text-xs muted">No notifications yet. New notes, exam results, absences, fines &amp; due reminders will appear here.</div>';
       return;
     }
-    box.innerHTML = list.map(a => {
+    const weekAgoMs = Date.now() - 7 * 24 * 3600 * 1000;
+    const recentWeek = deduped.filter(a => {
+      const ts = Date.parse(String(a.createdAt || ''));
+      return !isNaN(ts) && ts >= weekAgoMs;
+    });
+    // Default clean view: latest 4 alerts from last 7 days (or latest 4 overall if none in last 7 days)
+    const compactSlice = (recentWeek.length ? recentWeek : deduped).slice(0, 4);
+    const visible = stuAlertsShowAll ? deduped.slice(0, 20) : compactSlice;
+    const hiddenCount = Math.max(0, Math.min(deduped.length, 20) - compactSlice.length);
+
+    const cardsHtml = visible.map((a, idx) => {
       const meta = alertTypeMeta(a.type);
+      const t = String(a.type || '').toLowerCase();
+      const actionHint = t === 'note' ? 'Tap to open chapter note &rarr;'
+        : t === 'result' ? 'Tap to view exam score &rarr;'
+        : t === 'due' ? 'Tap to view fee details &rarr;'
+        : (t === 'exam' || t === 'notice') ? 'Tap to view details &rarr;' : '';
       return `
-        <div class="surface-2 border rounded-xl p-3 space-y-1">
+        <button type="button" data-stu-alert-idx="${idx}" class="w-full text-left surface-2 border rounded-xl p-3 space-y-1 transition active:scale-[0.99]" style="${t === 'note' ? 'border-color:rgba(34,211,238,0.4);' : ''}">
           <div class="flex items-center justify-between gap-2">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.cls}">${meta.label}</span>
             <span class="mono text-[10px] muted">${esc(formatDownloadTime(a.createdAt))}</span>
           </div>
           <p class="font-bold text-white-adapt">${esc(a.title)}</p>
           <p class="muted leading-relaxed">${esc(a.message)}</p>
-        </div>`;
+          ${actionHint ? `<p class="text-[10px] font-bold text-cyan-400 pt-0.5">${actionHint}</p>` : ''}
+        </button>`;
     }).join('');
+
+    const toggleHtml = hiddenCount > 0
+      ? `<div class="pt-1 text-center"><button type="button" id="btn-toggle-older-alerts" class="px-3 py-1.5 rounded-lg surface-2 border text-[11px] font-bold text-cyan-300">${stuAlertsShowAll ? 'Show only latest 4' : ('Show older notifications (+' + hiddenCount + ')')}</button></div>`
+      : '';
+    box.innerHTML = cardsHtml + toggleHtml;
   }
 
   async function refreshStudentAlertsLive(silent) {
@@ -6182,6 +6298,17 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
           }
           openViewOnlyPdfModal(m, lastStudentMatObj);
         }
+        return;
+      }
+      const alertCardBtn = e.target.closest('[data-stu-alert-idx]');
+      if (alertCardBtn) {
+        const idx = parseInt(alertCardBtn.getAttribute('data-stu-alert-idx'), 10);
+        if (!isNaN(idx)) openAlertTarget(idx);
+        return;
+      }
+      if (e.target.closest('#btn-toggle-older-alerts')) {
+        stuAlertsShowAll = !stuAlertsShowAll;
+        renderStudentAlertsModal();
         return;
       }
       if (e.target.closest('#btn-close-pdf-viewer')) {
