@@ -1393,6 +1393,11 @@
 <script>
 (function() {
   const STORAGE_KEY = 'amc_portal_state_v1';      // teacher data (this phone)
+  var teacherMatNav = { cls: '', paper: '', chapter: '', showLatestMore: false };
+  var studentMatNav = { paper: '', chapter: '', showLatestMore: false };
+  var lastStudentMatObj = null;
+  var admitLastExamId = '';
+  var admitExcludedIds = new Set();
   const GUEST_KEY = 'amc_guardian_state_v1';      // guardian data is kept SEPARATE from the teacher's data
 
   const defaultState = {
@@ -2817,9 +2822,7 @@
     };
   })();
 
-  let activeAdmitExamId = '';
-  let admitLastExamId = '';
-  let admitExcludedIds = new Set();
+  var activeAdmitExamId = '';
 
   function getAdmitEligibleStudents(exam) {
     const matched = filteredStudents().filter(s => examsForStudent(s).some(e => e.id === exam.id));
@@ -5168,9 +5171,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       </div>`;
   }
 
-  let teacherMatNav = { cls: '', paper: '', chapter: '', showLatestMore: false };
-  let studentMatNav = { paper: '', chapter: '', showLatestMore: false };
-  let lastStudentMatObj = null;
+  // Folder navigation state initialized at top of IIFE
 
   function sortMaterialsNewest(arr) {
     return (arr || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
