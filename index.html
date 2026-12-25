@@ -1351,29 +1351,40 @@
         <button data-close="modal-print" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-900 text-xs font-bold">Close</button>
       </div>
     </div>
-    <div id="admit-controls-bar" class="no-print hidden flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60 text-xs">
-      <label class="flex items-center gap-1.5">
-        <span class="text-[11px] font-semibold text-slate-300">Per A4:</span>
-        <select id="admit-per-page" class="inp border rounded-lg px-2 py-1 text-xs">
-          <option value="4" selected>4 per A4 (Horizontal)</option>
-          <option value="3">3 per A4 (Horizontal)</option>
-        </select>
-      </label>
-      <label class="flex items-center gap-1.5">
-        <span class="text-[11px] font-semibold text-slate-300">QR Code:</span>
-        <select id="admit-qr-mode" class="inp border rounded-lg px-2 py-1 text-xs">
-          <option value="VCARD" selected>Teacher Contact (vCard)</option>
-          <option value="MARKS">Student Marks Portal</option>
-        </select>
-      </label>
-      <label class="flex items-center gap-1.5">
-        <span class="text-[11px] font-semibold text-slate-300">QR Side:</span>
-        <select id="admit-qr-side" class="inp border rounded-lg px-2 py-1 text-xs">
-          <option value="RIGHT" selected>Right</option>
-          <option value="LEFT">Left</option>
-        </select>
-      </label>
-      <span id="admit-page-summary" class="ml-auto text-[11px] font-bold text-cyan-300"></span>
+    <div id="admit-controls-bar" class="no-print hidden flex flex-col gap-2 p-2.5 rounded-xl bg-slate-800/70 border border-slate-700/60 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-300">Per A4:</span>
+          <select id="admit-per-page" class="inp border rounded-lg px-2 py-1 text-xs">
+            <option value="4" selected>4 per A4 (Horizontal)</option>
+            <option value="3">3 per A4 (Horizontal)</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-300">QR Code:</span>
+          <select id="admit-qr-mode" class="inp border rounded-lg px-2 py-1 text-xs">
+            <option value="VCARD" selected>Teacher Contact (vCard)</option>
+            <option value="MARKS">Student Marks Portal</option>
+          </select>
+        </label>
+        <label class="flex items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-300">QR Side:</span>
+          <select id="admit-qr-side" class="inp border rounded-lg px-2 py-1 text-xs">
+            <option value="RIGHT" selected>Right</option>
+            <option value="LEFT">Left</option>
+          </select>
+        </label>
+        <button id="admit-toggle-students" type="button" style="background:#334155;color:#e2e8f0;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Select Students ▾</button>
+        <span id="admit-page-summary" class="ml-auto text-[11px] font-bold text-cyan-300"></span>
+      </div>
+      <div id="admit-student-picker" class="pt-2 border-t border-slate-700/60 space-y-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input id="admit-student-search" type="text" placeholder="Filter student by name or ID..." class="inp border rounded-lg px-2.5 py-1 text-xs flex-1" style="min-width:160px;" />
+          <button id="admit-select-all" type="button" style="background:#0891b2;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Select All</button>
+          <button id="admit-select-none" type="button" style="background:#475569;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Clear</button>
+        </div>
+        <div id="admit-student-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5 overflow-y-auto pr-1" style="max-height:145px;"></div>
+      </div>
     </div>
     <div id="print-sheet" class="bg-white text-slate-900 p-4 border border-slate-200 rounded-xl"></div>
   </div>
@@ -2807,6 +2818,41 @@
   })();
 
   let activeAdmitExamId = '';
+  let admitLastExamId = '';
+  let admitExcludedIds = new Set();
+
+  function getAdmitEligibleStudents(exam) {
+    const matched = filteredStudents().filter(s => examsForStudent(s).some(e => e.id === exam.id));
+    return matched.length ? matched : filteredStudents();
+  }
+
+  function renderAdmitStudentPicker(eligible) {
+    const listEl = document.getElementById('admit-student-list');
+    if (!listEl) return;
+    const q = String((document.getElementById('admit-student-search') || {}).value || '').trim().toLowerCase();
+    const visible = q
+      ? eligible.filter(s => String(s.name || '').toLowerCase().includes(q) || String(s.id || '').toLowerCase().includes(q))
+      : eligible;
+    if (!visible.length) {
+      listEl.innerHTML = '<div class="text-[11px] text-slate-400 col-span-full py-2 text-center">No matching students</div>';
+      return;
+    }
+    listEl.innerHTML = visible.map(s => {
+      const checked = !admitExcludedIds.has(String(s.id));
+      return `<label class="flex items-center gap-2 px-2 py-1.5 rounded-lg border cursor-pointer select-none" style="background:${checked ? 'rgba(8,145,178,0.14)' : 'rgba(15,23,42,0.45)'};border-color:${checked ? 'rgba(34,211,238,0.45)' : 'rgba(71,85,105,0.5)'};">
+        <input type="checkbox" class="admit-stu-cb" data-sid="${esc(s.id)}" ${checked ? 'checked' : ''} style="accent-color:#06b6d4;width:14px;height:14px;flex-shrink:0;" />
+        <span class="min-w-0 truncate text-[11px] font-semibold" style="color:${checked ? '#f8fafc' : '#94a3b8'};">${esc(s.name)} <span style="opacity:0.7;font-weight:500;">(${esc(s.id)})</span></span>
+      </label>`;
+    }).join('');
+    listEl.querySelectorAll('.admit-stu-cb').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const sid = String(cb.getAttribute('data-sid') || '');
+        if (cb.checked) admitExcludedIds.delete(sid);
+        else admitExcludedIds.add(sid);
+        renderAdmitCardsModal(true);
+      });
+    });
+  }
 
   function buildAdmitPhotoHtml(s, w, h) {
     if (s.photo) {
@@ -2816,17 +2862,40 @@
     return `<div style="width:${w}px;height:${h}px;border-radius:4px;background:#f1f5f9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;"><div style="width:32px;height:32px;border-radius:999px;background:#bae6fd;color:#0369a1;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;">${esc(initials)}</div><span style="font-size:7.5px;font-weight:700;color:#64748b;letter-spacing:0.5px;">PHOTO</span></div>`;
   }
 
-  function renderAdmitCardsModal() {
+  function renderAdmitCardsModal(preserveScroll) {
     const exam = state.exams.find(e => e.id === activeAdmitExamId) || state.exams[0];
     if (!exam) { showToast('Select or create an exam first'); return; }
+    if (admitLastExamId !== exam.id) {
+      admitLastExamId = exam.id;
+      admitExcludedIds = new Set();
+      const sInp = document.getElementById('admit-student-search');
+      if (sInp) sInp.value = '';
+    }
     const perPage = Number((document.getElementById('admit-per-page') || {}).value) === 3 ? 3 : 4;
     const qrMode = ((document.getElementById('admit-qr-mode') || {}).value) || 'VCARD';
     const qrSide = ((document.getElementById('admit-qr-side') || {}).value) || 'RIGHT';
     const qrLeft = qrSide === 'LEFT';
 
-    const matched = filteredStudents().filter(s => examsForStudent(s).some(e => e.id === exam.id));
-    const list = matched.length ? matched : filteredStudents();
-    if (!list.length) { showToast('No students found for this exam'); return; }
+    const eligible = getAdmitEligibleStudents(exam);
+    if (!eligible.length) { showToast('No students found for this exam'); return; }
+    const listEl = document.getElementById('admit-student-list');
+    const prevScroll = preserveScroll && listEl ? listEl.scrollTop : 0;
+    renderAdmitStudentPicker(eligible);
+    if (preserveScroll && listEl) listEl.scrollTop = prevScroll;
+
+    const list = eligible.filter(s => !admitExcludedIds.has(String(s.id)));
+    const toggleBtn = document.getElementById('admit-toggle-students');
+    const pickerEl = document.getElementById('admit-student-picker');
+    if (toggleBtn) {
+      const isOpen = pickerEl && !pickerEl.classList.contains('hidden');
+      toggleBtn.textContent = 'Select Students (' + list.length + '/' + eligible.length + ') ' + (isOpen ? '▴' : '▾');
+    }
+    if (!list.length) {
+      const sumEl0 = document.getElementById('admit-page-summary');
+      if (sumEl0) sumEl0.textContent = '0/' + eligible.length + ' selected • 0 A4 pages';
+      openPrintModal('Admit Cards — ' + exam.title, '<div style="padding:32px;text-align:center;color:#64748b;font-size:13px;font-weight:600;">No students selected. Check at least one student above to generate admit cards.</div>', '', true);
+      return;
+    }
 
     const cq = Number(exam.cqMax) || 0, mcq = Number(exam.mcqMax) || 0, prac = Number(exam.pracMax) || 0;
     const totalMarks = cq + mcq + prac;
@@ -2854,7 +2923,7 @@
     const pages = [];
     for (let i = 0; i < list.length; i += perPage) pages.push(list.slice(i, i + perPage));
     const sumEl = document.getElementById('admit-page-summary');
-    if (sumEl) sumEl.textContent = list.length + ' student(s) • ' + pages.length + ' A4 page(s)';
+    if (sumEl) sumEl.textContent = list.length + '/' + eligible.length + ' selected • ' + pages.length + ' A4 page(s)';
 
     const qrCacheVcard = qrMode === 'VCARD' ? QRGen.toDataUrl(vcardText) : '';
 
@@ -4258,7 +4327,36 @@
   });
   ['admit-per-page', 'admit-qr-mode', 'admit-qr-side'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener('change', () => { if (activeAdmitExamId) renderAdmitCardsModal(); });
+    if (el) el.addEventListener('change', () => { if (activeAdmitExamId) renderAdmitCardsModal(true); });
+  });
+  const admitToggleBtn = document.getElementById('admit-toggle-students');
+  if (admitToggleBtn) admitToggleBtn.addEventListener('click', () => {
+    const picker = document.getElementById('admit-student-picker');
+    if (!picker) return;
+    picker.classList.toggle('hidden');
+    const exam = state.exams.find(e => e.id === activeAdmitExamId) || state.exams[0];
+    if (exam) {
+      const eligible = getAdmitEligibleStudents(exam);
+      const selCount = eligible.filter(s => !admitExcludedIds.has(String(s.id))).length;
+      admitToggleBtn.textContent = 'Select Students (' + selCount + '/' + eligible.length + ') ' + (picker.classList.contains('hidden') ? '▾' : '▴');
+    }
+  });
+  const admitSearchInp = document.getElementById('admit-student-search');
+  if (admitSearchInp) admitSearchInp.addEventListener('input', () => {
+    const exam = state.exams.find(e => e.id === activeAdmitExamId) || state.exams[0];
+    if (exam) renderAdmitStudentPicker(getAdmitEligibleStudents(exam));
+  });
+  const admitAllBtn = document.getElementById('admit-select-all');
+  if (admitAllBtn) admitAllBtn.addEventListener('click', () => {
+    admitExcludedIds.clear();
+    if (activeAdmitExamId) renderAdmitCardsModal(true);
+  });
+  const admitNoneBtn = document.getElementById('admit-select-none');
+  if (admitNoneBtn) admitNoneBtn.addEventListener('click', () => {
+    const exam = state.exams.find(e => e.id === activeAdmitExamId) || state.exams[0];
+    if (!exam) return;
+    getAdmitEligibleStudents(exam).forEach(s => admitExcludedIds.add(String(s.id)));
+    renderAdmitCardsModal(true);
   });
 
   // Support scanning Student Marks QR (?view=marks&studentId=AMC-...)
