@@ -5168,6 +5168,100 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       </div>`;
   }
 
+  let teacherMatNav = { cls: '', paper: '', chapter: '', showLatestMore: false };
+  let studentMatNav = { paper: '', chapter: '', showLatestMore: false };
+  let lastStudentMatObj = null;
+
+  function sortMaterialsNewest(arr) {
+    return (arr || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  }
+
+  function defaultPaperForClass(cls) {
+    const c = String(cls || '').toLowerCase();
+    if (c.includes('1st')) return 'Higher Math 1st Paper';
+    if (c.includes('2nd')) return 'Higher Math 2nd Paper';
+    return '';
+  }
+
+  function materialsInClassFolder(list, cls) {
+    if (cls === 'HSC 1st Year') {
+      return list.filter(m => m.classYear === 'HSC 1st Year' || (m.classYear === 'ALL' && m.paper === 'Higher Math 1st Paper'));
+    }
+    if (cls === 'HSC 2nd Year') {
+      return list.filter(m => m.classYear === 'HSC 2nd Year' || (m.classYear === 'ALL' && m.paper === 'Higher Math 2nd Paper'));
+    }
+    if (cls === 'Other / General') {
+      return list.filter(m => {
+        const in1 = m.classYear === 'HSC 1st Year' || (m.classYear === 'ALL' && m.paper === 'Higher Math 1st Paper');
+        const in2 = m.classYear === 'HSC 2nd Year' || (m.classYear === 'ALL' && m.paper === 'Higher Math 2nd Paper');
+        return !in1 && !in2;
+      });
+    }
+    return list.filter(m => m.classYear === cls || m.classYear === 'ALL');
+  }
+
+  function buildChapterFolderList(paper, paperItems) {
+    const baseChapters = Array.isArray(PAPER_CHAPTERS[paper]) ? PAPER_CHAPTERS[paper].slice() : [];
+    const byChapter = {};
+    baseChapters.forEach(ch => { byChapter[ch] = []; });
+    sortMaterialsNewest(paperItems).forEach(m => {
+      const ch = String(m.chapter || 'General').trim() || 'General';
+      if (!byChapter[ch]) byChapter[ch] = [];
+      byChapter[ch].push(m);
+    });
+    const orderedKeys = baseChapters.slice();
+    Object.keys(byChapter).forEach(k => { if (!orderedKeys.includes(k)) orderedKeys.push(k); });
+    return orderedKeys.map(ch => ({ chapter: ch, items: byChapter[ch] || [] }));
+  }
+
+  function renderLatestBannerHtml(sortedList, isTeacher, studentObj, showMore, toggleAttr) {
+    if (!sortedList.length) return '';
+    const count = showMore ? Math.min(3, sortedList.length) : 1;
+    const latest = sortedList.slice(0, count);
+    return `
+      <div class="surface border rounded-2xl p-3.5 space-y-2.5" style="border-color:rgba(34,211,238,0.4);">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold" style="background:rgba(6,182,212,0.2);color:#22d3ee;">&#10024; LATEST</span>
+            <span class="text-xs font-bold text-white-adapt">Recently Added</span>
+          </div>
+          ${sortedList.length > 1 ? `<button type="button" ${toggleAttr}="1" class="text-[11px] font-bold text-cyan-400">${showMore ? 'Show 1' : 'Show latest ' + Math.min(3, sortedList.length)}</button>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${latest.map(m => `
+            <div class="space-y-1">
+              <p class="text-[10px] font-semibold text-cyan-300/90 px-0.5">&#128193; ${esc(m.paper || 'Study Material')} &rsaquo; ${esc(m.chapter || 'General')}</p>
+              ${renderMaterialCardHtml(m, isTeacher, studentObj)}
+            </div>
+          `).join('')}
+        </div>
+      </div>`;
+  }
+
+  function renderChapterGridHtml(paper, paperItems, navAttrPrefix) {
+    const folders = buildChapterFolderList(paper, paperItems);
+    return `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        ${folders.map(f => {
+          const n = f.items.length;
+          const activeStyle = n > 0
+            ? 'border-color:rgba(34,211,238,0.45);background:rgba(15,23,42,0.72);'
+            : 'border-color:rgba(71,85,105,0.45);opacity:0.65;';
+          const badgeStyle = n > 0
+            ? 'background:rgba(6,182,212,0.2);color:#22d3ee;'
+            : 'background:rgba(71,85,105,0.35);color:#94a3b8;';
+          return `
+            <button type="button" data-${navAttrPrefix}-ch="${esc(f.chapter)}" class="surface-2 border rounded-xl p-3 text-left flex items-center justify-between gap-2 transition active:scale-[0.99]" style="${activeStyle}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-lg shrink-0">${n > 0 ? '&#128194;' : '&#128193;'}</span>
+                <span class="text-xs font-bold text-white-adapt truncate">${esc(f.chapter)}</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0" style="${badgeStyle}">${n} ${n === 1 ? 'item' : 'items'}</span>
+            </button>`;
+        }).join('')}
+      </div>`;
+  }
+
   function renderMaterialsTab() {
     const box = document.getElementById('materials-list');
     if (!box) return;
@@ -5193,32 +5287,129 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       return;
     }
 
-    const grouped = groupMaterialsByPaperChapter(filtered);
-    box.innerHTML = Object.keys(grouped).map(paper => {
-      const chapters = grouped[paper];
-      const chHtml = Object.keys(chapters).map(ch => `
-        <div class="space-y-2">
-          <div class="flex items-center justify-between px-1">
-            <p class="text-[11px] font-bold text-cyan-400 uppercase tracking-wide">${esc(ch)}</p>
-            <span class="text-[10px] muted">${chapters[ch].length} item${chapters[ch].length > 1 ? 's' : ''}</span>
+    // If user is actively searching or filtering by category, show direct flat grouped matches
+    if (q || fCat !== 'ALL') {
+      const grouped = groupMaterialsByPaperChapter(filtered);
+      box.innerHTML = Object.keys(grouped).map(paper => {
+        const chapters = grouped[paper];
+        const chHtml = Object.keys(chapters).map(ch => `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <p class="text-[11px] font-bold text-cyan-400 uppercase tracking-wide">${esc(ch)}</p>
+              <span class="text-[10px] muted">${chapters[ch].length} item${chapters[ch].length > 1 ? 's' : ''}</span>
+            </div>
+            ${chapters[ch].map(m => renderMaterialCardHtml(m, true)).join('')}
           </div>
-          ${chapters[ch].map(m => renderMaterialCardHtml(m, true)).join('')}
-        </div>
-      `).join('');
-      return `
-        <div class="surface border rounded-2xl p-4 space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-700/40 pb-2">
-            <h3 class="text-sm font-extrabold text-white-adapt">&#128216; ${esc(paper)}</h3>
-            <span class="mono text-[10px] muted">${Object.keys(chapters).length} chapter${Object.keys(chapters).length > 1 ? 's' : ''}</span>
+        `).join('');
+        return `
+          <div class="surface border rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-700/40 pb-2">
+              <h3 class="text-sm font-extrabold text-white-adapt">&#128216; ${esc(paper)}</h3>
+              <span class="mono text-[10px] muted">${Object.keys(chapters).length} chapter${Object.keys(chapters).length > 1 ? 's' : ''}</span>
+            </div>
+            <div class="space-y-4">${chHtml}</div>
+          </div>`;
+      }).join('');
+      return;
+    }
+
+    const sortedAll = sortMaterialsNewest(filtered);
+    const activeCls = fClass !== 'ALL' ? fClass : teacherMatNav.cls;
+    const activePaper = fPaper !== 'ALL' ? fPaper : teacherMatNav.paper;
+
+    // LEVEL 1: Root (Latest Note un-foldered + Class/Book Folders)
+    if (!activeCls && !activePaper) {
+      const c1 = materialsInClassFolder(sortedAll, 'HSC 1st Year');
+      const c2 = materialsInClassFolder(sortedAll, 'HSC 2nd Year');
+      const cOther = materialsInClassFolder(sortedAll, 'Other / General');
+      const folderCards = [
+        { cls: 'HSC 1st Year', book: 'Higher Math 1st Paper (10 Chapters)', count: c1.length, icon: '&#128216;' },
+        { cls: 'HSC 2nd Year', book: 'Higher Math 2nd Paper (10 Chapters)', count: c2.length, icon: '&#128215;' }
+      ];
+      if (cOther.length) {
+        folderCards.push({ cls: 'Other / General', book: 'SSC / Model Tests / General', count: cOther.length, icon: '&#128193;' });
+      }
+      box.innerHTML =
+        renderLatestBannerHtml(sortedAll, true, null, teacherMatNav.showLatestMore, 'data-tf-latest-toggle') +
+        `<div class="surface border rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wide text-cyan-300">&#128193; Folders by Class &amp; Book</h3>
+            <span class="text-[10px] muted">Tap a folder to open chapters</span>
           </div>
-          <div class="space-y-4">${chHtml}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${folderCards.map(fc => `
+              <button type="button" data-tf-cls="${esc(fc.cls)}" class="surface-2 border rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 transition active:scale-[0.99]" style="border-color:rgba(56,189,248,0.35);">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="text-2xl shrink-0">${fc.icon}</span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-extrabold text-white-adapt truncate">${esc(fc.cls)}</p>
+                    <p class="text-[11px] muted truncate">${esc(fc.book)}</p>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0" style="background:rgba(6,182,212,0.2);color:#22d3ee;">${fc.count}</span>
+              </button>
+            `).join('')}
+          </div>
         </div>`;
-    }).join('');
+      return;
+    }
+
+    // Determine items & papers inside selected class/paper
+    const scopeItems = activeCls ? materialsInClassFolder(sortedAll, activeCls) : sortedAll;
+    const papersSet = [];
+    const defP = defaultPaperForClass(activeCls);
+    if (defP) papersSet.push(defP);
+    scopeItems.forEach(m => { const p = m.paper || 'General'; if (!papersSet.includes(p)) papersSet.push(p); });
+    const chosenPaper = activePaper && papersSet.includes(activePaper) ? activePaper : (papersSet[0] || defP || 'Higher Math 1st Paper');
+    const paperItems = scopeItems.filter(m => (m.paper || 'General') === chosenPaper);
+
+    // LEVEL 3: Inside a specific Chapter Folder
+    if (teacherMatNav.chapter) {
+      const chItems = sortMaterialsNewest(paperItems.filter(m => (String(m.chapter || 'General').trim() || 'General') === teacherMatNav.chapter));
+      box.innerHTML = `
+        <div class="surface border rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-2.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" data-tf-back="chapter" class="px-2.5 py-1 rounded-lg surface-2 border text-xs font-bold text-cyan-300 shrink-0">&larr; Chapters</button>
+              <div class="min-w-0">
+                <p class="text-[10px] muted truncate">${esc(activeCls || 'All Classes')} &rsaquo; ${esc(chosenPaper)}</p>
+                <h3 class="text-sm font-extrabold text-white-adapt truncate">&#128194; ${esc(teacherMatNav.chapter)}</h3>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:rgba(6,182,212,0.2);color:#22d3ee;">${chItems.length} ${chItems.length === 1 ? 'item' : 'items'}</span>
+          </div>
+          ${chItems.length
+            ? `<div class="space-y-2.5">${chItems.map(m => renderMaterialCardHtml(m, true)).join('')}</div>`
+            : `<div class="text-center py-6 text-xs muted">No notes uploaded in this chapter yet.</div>`}
+        </div>`;
+      return;
+    }
+
+    // LEVEL 2: Chapter Folders inside the selected Class / Book
+    box.innerHTML = `
+      <div class="surface border rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            ${fClass === 'ALL' && fPaper === 'ALL' ? `<button type="button" data-tf-back="root" class="px-2.5 py-1 rounded-lg surface-2 border text-xs font-bold text-cyan-300 shrink-0">&larr; All Folders</button>` : ''}
+            <div class="min-w-0">
+              <p class="text-[10px] muted">${esc(activeCls || 'Filtered Book')}</p>
+              <h3 class="text-sm font-extrabold text-white-adapt truncate">&#128216; ${esc(chosenPaper)}</h3>
+            </div>
+          </div>
+          <span class="mono text-[10px] muted">${paperItems.length} item${paperItems.length === 1 ? '' : 's'}</span>
+        </div>
+        ${papersSet.length > 1 ? `
+          <div class="flex flex-wrap gap-1.5">
+            ${papersSet.map(p => `<button type="button" data-tf-paper="${esc(p)}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border" style="${p === chosenPaper ? 'background:#0891b2;color:#fff;border-color:#06b6d4;' : 'background:rgba(30,41,59,0.7);color:#cbd5e1;border-color:rgba(71,85,105,0.6);'}">${esc(p)}</button>`).join('')}
+          </div>` : ''}
+        ${renderChapterGridHtml(chosenPaper, paperItems, 'tf')}
+      </div>`;
   }
 
   function renderStudentMaterials(s) {
     const listBox = document.getElementById('student-materials-list');
     if (!listBox || !s) return;
+    lastStudentMatObj = s;
     const allForStu = (state.materials || []).filter(m => materialForStudent(m, s));
     const countEl = document.getElementById('stu-mat-count');
     if (countEl) countEl.textContent = allForStu.length + (allForStu.length === 1 ? ' item' : ' items');
@@ -5263,24 +5454,175 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       return;
     }
 
-    const grouped = groupMaterialsByPaperChapter(filtered);
-    listBox.innerHTML = Object.keys(grouped).map(paper => {
-      const chMap = grouped[paper];
-      return `
-        <div class="space-y-2.5">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-extrabold text-cyan-300">&#128216; ${esc(paper)}</span>
-            <span class="flex-1 h-px bg-slate-700/50"></span>
-          </div>
-          ${Object.keys(chMap).map(ch => `
-            <div class="space-y-2 pl-1">
-              <p class="text-[11px] font-bold text-cyan-400">${esc(ch)}</p>
-              ${chMap[ch].map(m => renderMaterialCardHtml(m, false, s)).join('')}
+    // Direct flat list when searching or filtering by specific chapter/category
+    if (q || selCh !== 'ALL' || activeStuMatCat !== 'ALL') {
+      const grouped = groupMaterialsByPaperChapter(filtered);
+      listBox.innerHTML = Object.keys(grouped).map(paper => {
+        const chMap = grouped[paper];
+        return `
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-cyan-300">&#128216; ${esc(paper)}</span>
+              <span class="flex-1 h-px bg-slate-700/50"></span>
             </div>
-          `).join('')}
+            ${Object.keys(chMap).map(ch => `
+              <div class="space-y-2 pl-1">
+                <p class="text-[11px] font-bold text-cyan-400">${esc(ch)}</p>
+                ${chMap[ch].map(m => renderMaterialCardHtml(m, false, s)).join('')}
+              </div>
+            `).join('')}
+          </div>`;
+      }).join('');
+      return;
+    }
+
+    const sortedStu = sortMaterialsNewest(filtered);
+    const defBook = defaultPaperForClass(s.classYear);
+    const bookList = [];
+    if (defBook && (selPaper === 'ALL' || selPaper === defBook)) bookList.push(defBook);
+    sortedStu.forEach(m => { const p = m.paper || 'General'; if (!bookList.includes(p)) bookList.push(p); });
+    const activeBook = selPaper !== 'ALL' ? selPaper : studentMatNav.paper;
+
+    // LEVEL 1: Student Root (Latest Note un-foldered + Book Folder cards)
+    if (!activeBook) {
+      listBox.innerHTML =
+        renderLatestBannerHtml(sortedStu, false, s, studentMatNav.showLatestMore, 'data-sf-latest-toggle') +
+        `<div class="space-y-2">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-cyan-300">&#128193; ${esc(s.classYear || 'Your')} Book Folders</span>
+            <span class="text-[10px] muted">Tap to open chapters</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${bookList.map(book => {
+              const bItems = sortedStu.filter(m => (m.paper || 'General') === book);
+              const chCount = (PAPER_CHAPTERS[book] || []).length;
+              return `
+                <button type="button" data-sf-paper="${esc(book)}" class="surface-2 border rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 transition active:scale-[0.99]" style="border-color:rgba(56,189,248,0.35);">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-2xl shrink-0">&#128216;</span>
+                    <div class="min-w-0">
+                      <p class="text-sm font-extrabold text-white-adapt truncate">${esc(book)}</p>
+                      <p class="text-[11px] muted">${chCount ? chCount + ' chapter folders' : 'All folders'}</p>
+                    </div>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0" style="background:rgba(6,182,212,0.2);color:#22d3ee;">${bItems.length}</span>
+                </button>`;
+            }).join('')}
+          </div>
         </div>`;
-    }).join('');
+      return;
+    }
+
+    const bookItems = sortedStu.filter(m => (m.paper || 'General') === activeBook);
+
+    // LEVEL 3: Student Inside a Chapter Folder
+    if (studentMatNav.chapter) {
+      const chItems = sortMaterialsNewest(bookItems.filter(m => (String(m.chapter || 'General').trim() || 'General') === studentMatNav.chapter));
+      listBox.innerHTML = `
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" data-sf-back="chapter" class="px-2.5 py-1 rounded-lg surface-2 border text-xs font-bold text-cyan-300 shrink-0">&larr; Chapters</button>
+              <div class="min-w-0">
+                <p class="text-[10px] muted truncate">${esc(activeBook)}</p>
+                <p class="text-xs font-extrabold text-white-adapt truncate">&#128194; ${esc(studentMatNav.chapter)}</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:rgba(6,182,212,0.2);color:#22d3ee;">${chItems.length} ${chItems.length === 1 ? 'item' : 'items'}</span>
+          </div>
+          ${chItems.length
+            ? `<div class="space-y-2">${chItems.map(m => renderMaterialCardHtml(m, false, s)).join('')}</div>`
+            : `<p class="text-xs muted text-center py-4">No resources in this chapter yet.</p>`}
+        </div>`;
+      return;
+    }
+
+    // LEVEL 2: Student Chapter Folders Grid
+    listBox.innerHTML = `
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-2">
+          <div class="flex items-center gap-2 min-w-0">
+            ${selPaper === 'ALL' ? `<button type="button" data-sf-back="root" class="px-2.5 py-1 rounded-lg surface-2 border text-xs font-bold text-cyan-300 shrink-0">&larr; Back</button>` : ''}
+            <p class="text-xs font-extrabold text-cyan-300 truncate">&#128216; ${esc(activeBook)}</p>
+          </div>
+          <span class="mono text-[10px] muted">${bookItems.length} item${bookItems.length === 1 ? '' : 's'}</span>
+        </div>
+        ${renderChapterGridHtml(activeBook, bookItems, 'sf')}
+      </div>`;
   }
+
+  document.addEventListener('click', e => {
+    const tfCls = e.target.closest('[data-tf-cls]');
+    if (tfCls) {
+      const c = tfCls.getAttribute('data-tf-cls') || '';
+      teacherMatNav.cls = c;
+      teacherMatNav.paper = defaultPaperForClass(c);
+      teacherMatNav.chapter = '';
+      renderMaterialsTab();
+      return;
+    }
+    const tfPaper = e.target.closest('[data-tf-paper]');
+    if (tfPaper) {
+      teacherMatNav.paper = tfPaper.getAttribute('data-tf-paper') || '';
+      teacherMatNav.chapter = '';
+      renderMaterialsTab();
+      return;
+    }
+    const tfCh = e.target.closest('[data-tf-ch]');
+    if (tfCh) {
+      teacherMatNav.chapter = tfCh.getAttribute('data-tf-ch') || '';
+      renderMaterialsTab();
+      return;
+    }
+    const tfBack = e.target.closest('[data-tf-back]');
+    if (tfBack) {
+      if (tfBack.getAttribute('data-tf-back') === 'chapter') {
+        teacherMatNav.chapter = '';
+      } else {
+        teacherMatNav.cls = '';
+        teacherMatNav.paper = '';
+        teacherMatNav.chapter = '';
+      }
+      renderMaterialsTab();
+      return;
+    }
+    const tfLatest = e.target.closest('[data-tf-latest-toggle]');
+    if (tfLatest) {
+      teacherMatNav.showLatestMore = !teacherMatNav.showLatestMore;
+      renderMaterialsTab();
+      return;
+    }
+    const sfPaper = e.target.closest('[data-sf-paper]');
+    if (sfPaper) {
+      studentMatNav.paper = sfPaper.getAttribute('data-sf-paper') || '';
+      studentMatNav.chapter = '';
+      if (lastStudentMatObj) renderStudentMaterials(lastStudentMatObj);
+      return;
+    }
+    const sfCh = e.target.closest('[data-sf-ch]');
+    if (sfCh) {
+      studentMatNav.chapter = sfCh.getAttribute('data-sf-ch') || '';
+      if (lastStudentMatObj) renderStudentMaterials(lastStudentMatObj);
+      return;
+    }
+    const sfBack = e.target.closest('[data-sf-back]');
+    if (sfBack) {
+      if (sfBack.getAttribute('data-sf-back') === 'chapter') {
+        studentMatNav.chapter = '';
+      } else {
+        studentMatNav.paper = '';
+        studentMatNav.chapter = '';
+      }
+      if (lastStudentMatObj) renderStudentMaterials(lastStudentMatObj);
+      return;
+    }
+    const sfLatest = e.target.closest('[data-sf-latest-toggle]');
+    if (sfLatest) {
+      studentMatNav.showLatestMore = !studentMatNav.showLatestMore;
+      if (lastStudentMatObj) renderStudentMaterials(lastStudentMatObj);
+      return;
+    }
+  });
 
   function readFileAsBase64(file) {
     return new Promise((resolve, reject) => {
