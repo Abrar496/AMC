@@ -1422,24 +1422,24 @@
 </div>
 
 <!-- Protected View-Only PDF Viewer Modal (blocks download & triggers Android FLAG_SECURE) -->
-<div id="modal-pdf-viewer" class="hidden fixed inset-0 z-50 bg-slate-950/95 flex flex-col select-none">
-  <div class="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-slate-700/70 bg-slate-900">
+<div id="modal-pdf-viewer" class="hidden fixed inset-0 flex flex-col select-none" style="z-index:9999;background:#020617;width:100vw;height:100vh;height:100dvh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);">
+  <div class="flex items-center justify-between gap-2 px-3 py-2.5" style="background:#0f172a;border-bottom:1px solid #334155;flex-shrink:0;">
     <div class="min-w-0 flex items-center gap-2">
-      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background:rgba(245,158,11,0.2);color:#fbbf24;border:1px solid rgba(245,158,11,0.4);">&#128274; VIEW ONLY</span>
+      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background:rgba(245,158,11,0.22);color:#fbbf24;border:1px solid rgba(245,158,11,0.45);">&#128274; VIEW ONLY</span>
       <p id="pdf-viewer-title" class="text-xs font-bold text-white truncate">Protected Study Material</p>
     </div>
-    <button id="btn-close-pdf-viewer" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold shrink-0">Close &times;</button>
+    <button id="btn-close-pdf-viewer" type="button" style="background:#f43f5e;color:#ffffff;" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0">Close &times;</button>
   </div>
-  <div class="relative flex-1 w-full bg-slate-950 overflow-hidden">
-    <iframe id="pdf-viewer-frame" class="w-full h-full border-0" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
+  <div style="position:relative;flex:1 1 auto;min-height:0;width:100%;background:#0f172a;overflow:hidden;">
+    <iframe id="pdf-viewer-frame" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;background:#ffffff;" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe>
     <!-- Transparent shield over Google Drive preview's top-right pop-out button -->
-    <div title="Download & Pop-out Disabled" style="position:absolute;top:0;right:0;width:84px;height:60px;z-index:20;background:transparent;"></div>
+    <div title="Download & Pop-out Disabled" style="position:absolute;top:0;right:0;width:86px;height:66px;z-index:20;background:transparent;"></div>
     <!-- Subtle student watermark -->
     <div id="pdf-viewer-watermark" style="position:absolute;inset:0;z-index:15;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden;">
-      <div id="pdf-viewer-wm-text" style="transform:rotate(-28deg);font-size:18px;font-weight:900;letter-spacing:2px;color:rgba(148,163,184,0.18);text-align:center;white-space:nowrap;user-select:none;"></div>
+      <div id="pdf-viewer-wm-text" style="transform:rotate(-28deg);font-size:16px;font-weight:900;letter-spacing:2px;color:rgba(15,23,42,0.14);text-align:center;white-space:nowrap;user-select:none;"></div>
     </div>
   </div>
-  <div class="px-3 py-1.5 bg-slate-900 border-t border-slate-800 text-[10px] text-slate-400 text-center">
+  <div class="px-3 py-1.5 text-[10px] text-center" style="background:#0f172a;border-top:1px solid #1e293b;color:#94a3b8;flex-shrink:0;">
     Protected View-Only Document &bull; Downloading &amp; screenshots are restricted for this file
   </div>
 </div>
@@ -5379,7 +5379,10 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
       const stuLabel = studentObj ? (studentObj.name + ' • ' + studentObj.id) : 'Student View';
       wmEl.textContent = stuLabel + '  •  ABRAR MATH COACHING';
     }
+    const alertsM = document.getElementById('modal-stu-alerts');
+    if (alertsM) alertsM.classList.add('hidden');
     setAppSecureScreen(true);
+    document.body.style.overflow = 'hidden';
     frame.src = prevUrl;
     modal.classList.remove('hidden');
   }
@@ -5389,6 +5392,7 @@ document.getElementById('ntc-datetime').value = nowLocalIso(60);
     const frame = document.getElementById('pdf-viewer-frame');
     if (modal) modal.classList.add('hidden');
     if (frame) frame.src = 'about:blank';
+    document.body.style.overflow = '';
     setAppSecureScreen(false);
   }
 
