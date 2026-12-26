@@ -3202,17 +3202,87 @@
           ? 'Home Tuition Service &bull; Mobile: 01616397272'
           : (branchAddressLine() + ' &bull; Mobile: 01616397272');
 
-        // Monthly attendance for this student
+        // Monthly attendance for this student (stored on s.attendance[YYYY-MM-DD])
+        const attMap = s.attendance || {};
+        const attEntries = Object.keys(attMap)
+          .filter(dt => String(dt).slice(0, 7) === ym && attMap[dt])
+          .sort()
+          .map(dt => {
+            const raw = String(attMap[dt] || '').trim().toUpperCase();
+            const code = raw.startsWith('P') ? 'P' : (raw.startsWith('A') ? 'A' : (raw.startsWith('L') ? 'L' : raw));
+            return { date: String(dt).slice(0, 10), code };
+          });
         let pCnt = 0, aCnt = 0, lCnt = 0;
-        Object.keys(state.attendance || {}).forEach(dt => {
-          if (String(dt).slice(0, 7) !== ym) return;
-          const st = (state.attendance[dt] || {})[s.id];
-          if (st === 'P') pCnt++;
-          else if (st === 'A') aCnt++;
-          else if (st === 'L') lCnt++;
+        attEntries.forEach(e => {
+          if (e.code === 'P') pCnt++;
+          else if (e.code === 'A') aCnt++;
+          else if (e.code === 'L') lCnt++;
         });
         const attTotal = pCnt + aCnt + lCnt;
         const attPct = attTotal > 0 ? Math.round(((pCnt + lCnt) / attTotal) * 100) : null;
+
+        const fmtAttDate = iso => {
+          const pts = String(iso || '').split('-');
+          if (pts.length !== 3) return iso;
+          const dObj = new Date(Number(pts[0]), Number(pts[1]) - 1, Number(pts[2]));
+          if (isNaN(dObj.getTime())) return iso;
+          const dNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          const mNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          return pts[2] + ' ' + mNames[dObj.getMonth()] + ' (' + dNames[dObj.getDay()] + ')';
+        };
+        const attBadge = code => {
+          if (code === 'P') return '<span style="display:inline-block;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';">&#10003; Present</span>';
+          if (code === 'A') return '<span style="display:inline-block;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';">&#10007; Absent</span>';
+          if (code === 'L') return '<span style="display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';">Late</span>';
+          return esc(code);
+        };
+        const attColsPerRow = compact ? 3 : 2;
+        const attMaxEntries = compact ? 15 : 30;
+        const attShown = attEntries.slice(0, attMaxEntries);
+        const attExtra = Math.max(0, attEntries.length - attShown.length);
+        let attTableHtml = '';
+        if (attShown.length) {
+          const attRowCount = Math.ceil(attShown.length / attColsPerRow);
+          let headCells = '';
+          for (let c = 0; c < attColsPerRow; c++) {
+            headCells += '<th style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:left;">Date</th><th style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;width:' + (compact ? '60px' : '78px') + ';">Status</th>';
+          }
+          let bodyRows = '';
+          for (let r = 0; r < attRowCount; r++) {
+            const bg = r % 2 === 1 ? '#f8fafc' : '#ffffff';
+            let cells = '';
+            for (let c = 0; c < attColsPerRow; c++) {
+              const item = attShown[r * attColsPerRow + c];
+              if (item) {
+                cells += '<td style="padding:2px 5px;border:1px solid #cbd5e1;color:#1e293b;font-weight:600;white-space:nowrap;">' + esc(fmtAttDate(item.date)) + '</td>' +
+                         '<td style="padding:2px 4px;border:1px solid #cbd5e1;text-align:center;">' + attBadge(item.code) + '</td>';
+              } else {
+                cells += '<td style="padding:2px 5px;border:1px solid #cbd5e1;color:#cbd5e1;">&mdash;</td><td style="padding:2px 4px;border:1px solid #cbd5e1;text-align:center;color:#cbd5e1;">&mdash;</td>';
+              }
+            }
+            bodyRows += '<tr style="background:' + bg + ';">' + cells + '</tr>';
+          }
+          attTableHtml =
+            '<div style="margin-bottom:' + (compact ? '4px' : '8px') + ';">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;background:#0f172a;color:#f8fafc;padding:' + (compact ? '2.5px 7px' : '4px 9px') + ';border-radius:4px 4px 0 0;font-size:' + (compact ? '8.5px' : '10px') + ';font-weight:800;">' +
+                '<span>Attendance Record (' + esc(monthLabel) + ')</span>' +
+                '<span style="font-weight:700;display:flex;gap:8px;">' +
+                  '<span style="color:#86efac;">Present: ' + pCnt + '</span>' +
+                  '<span style="color:#fca5a5;">Absent: ' + aCnt + '</span>' +
+                  (lCnt ? '<span style="color:#fde68a;">Late: ' + lCnt + '</span>' : '') +
+                  '<span style="color:#cbd5e1;">Total: ' + attTotal + '</span>' +
+                '</span>' +
+              '</div>' +
+              '<table style="width:100%;border-collapse:collapse;font-size:' + (compact ? '8.2px' : '9.8px') + ';">' +
+                '<thead><tr style="background:#e2e8f0;color:#334155;">' + headCells + '</tr></thead>' +
+                '<tbody>' + bodyRows + '</tbody>' +
+              '</table>' +
+              (attExtra > 0 ? '<div style="font-size:8px;color:#64748b;margin-top:1.5px;">+ ' + attExtra + ' more attendance date(s) in ' + esc(monthLabel) + '</div>' : '') +
+            '</div>';
+        } else {
+          attTableHtml =
+            '<div style="margin-bottom:' + (compact ? '4px' : '8px') + ';border:1px dashed #cbd5e1;border-radius:4px;padding:' + (compact ? '4px' : '6px') + ';text-align:center;font-size:' + (compact ? '8.5px' : '10px') + ';color:#64748b;">No attendance recorded for ' + esc(monthLabel) + '.</div>';
+        }
 
         // Monthly exams for this student
         const stuExams = (state.exams || []).filter(ex => {
@@ -3258,7 +3328,7 @@
           remark = 'Good effort this month — focus on weak chapters to reach 80%+.';
         }
 
-        const maxRows = compact ? 5 : 12;
+        const maxRows = compact ? 4 : 10;
         const shownRows = examRows.slice(0, maxRows);
         const extraRows = Math.max(0, examRows.length - shownRows.length);
 
@@ -3329,8 +3399,15 @@
               </div>` : ''}
             </div>
 
-            <!-- Exam Results Table -->
-            <div style="flex:1;">${tableHtml}</div>
+            <!-- Attendance & Exam Results Tables -->
+            <div style="flex:1;">
+              ${attTableHtml}
+              <div style="background:#0f172a;color:#f8fafc;padding:${compact ? '2.5px 7px' : '4px 9px'};border-radius:4px 4px 0 0;font-size:${compact ? '8.5px' : '10px'};font-weight:800;display:flex;justify-content:space-between;">
+                <span>Exam Performance (${esc(monthLabel)})</span>
+                <span style="color:#93c5fd;font-weight:700;">${satCount} exam${satCount === 1 ? '' : 's'} graded</span>
+              </div>
+              ${tableHtml}
+            </div>
 
             <!-- Teacher Remark -->
             <div style="background:#f8fafc;border-left:3px solid #0d9488;padding:${compact ? '4px 7px' : '6px 9px'};font-size:${compact ? '8.8px' : '10px'};color:#334155;">
