@@ -362,6 +362,7 @@
           <select id="ex-class" class="inp text-xs border rounded-xl px-3 py-2">
             <option value="HSC 1st Year">HSC 1st Year</option>
             <option value="HSC 2nd Year">HSC 2nd Year</option>
+            <option value="ALL">All Classes</option>
           </select>
           <select id="ex-type" class="inp text-xs border rounded-xl px-3 py-2">
             <option value="Class Test (CQ)">Class Test (CQ)</option>
@@ -1386,12 +1387,16 @@
             <option value="LEFT">Left</option>
           </select>
         </label>
+        <label class="flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border" style="background:rgba(15,23,42,0.55);border-color:rgba(71,85,105,0.6);">
+          <input id="admit-all-students" type="checkbox" style="accent-color:#06b6d4;width:14px;height:14px;" />
+          <span class="text-[11px] font-bold text-slate-200">All Batches &amp; Slots</span>
+        </label>
         <button id="admit-toggle-students" type="button" style="background:#334155;color:#e2e8f0;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Select Students ▾</button>
         <span id="admit-page-summary" class="ml-auto text-[11px] font-bold text-cyan-300"></span>
       </div>
       <div id="admit-student-picker" class="pt-2 border-t border-slate-700/60 space-y-2">
         <div class="flex flex-wrap items-center gap-1.5">
-          <input id="admit-student-search" type="text" placeholder="Filter student by name or ID..." class="inp border rounded-lg px-2.5 py-1 text-xs flex-1" style="min-width:160px;" />
+          <input id="admit-student-search" type="text" placeholder="Filter by name, ID, batch or slot..." class="inp border rounded-lg px-2.5 py-1 text-xs flex-1" style="min-width:160px;" />
           <button id="admit-select-all" type="button" style="background:#0891b2;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Select All</button>
           <button id="admit-select-none" type="button" style="background:#475569;color:#ffffff;" class="px-2.5 py-1 rounded-lg text-[11px] font-bold">Clear</button>
         </div>
@@ -2157,7 +2162,7 @@
     if (dl) dl.innerHTML = classes.map(c => `<option value="${esc(c)}">`).join('');
     const exCls = document.getElementById('ex-class');
     const curExCls = exCls.value;
-    exCls.innerHTML = classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    exCls.innerHTML = classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + '<option value="ALL">All Classes</option>';
     if (Array.from(exCls.options).some(o => o.value === curExCls)) exCls.value = curExCls;
     const slots = (state.config && state.config.slots) || [];
     const hts = getHomeTuitions();
@@ -2929,6 +2934,8 @@
   var activeAdmitExamId = '';
 
   function getAdmitEligibleStudents(exam) {
+    const allCb = document.getElementById('admit-all-students');
+    if (allCb && allCb.checked) return state.students.slice();
     const matched = filteredStudents().filter(s => examsForStudent(s).some(e => e.id === exam.id));
     return matched.length ? matched : filteredStudents();
   }
@@ -2938,7 +2945,10 @@
     if (!listEl) return;
     const q = String((document.getElementById('admit-student-search') || {}).value || '').trim().toLowerCase();
     const visible = q
-      ? eligible.filter(s => String(s.name || '').toLowerCase().includes(q) || String(s.id || '').toLowerCase().includes(q))
+      ? eligible.filter(s => {
+          const hay = [s.name, s.id, s.classYear, s.branch, s.slot].map(x => String(x || '').toLowerCase()).join(' ');
+          return hay.includes(q);
+        })
       : eligible;
     if (!visible.length) {
       listEl.innerHTML = '<div class="text-[11px] text-slate-400 col-span-full py-2 text-center">No matching students</div>';
@@ -2946,9 +2956,13 @@
     }
     listEl.innerHTML = visible.map(s => {
       const checked = !admitExcludedIds.has(String(s.id));
+      const meta = [s.branch, s.slot, s.classYear].filter(Boolean).join(' · ');
       return `<label class="flex items-center gap-2 px-2 py-1.5 rounded-lg border cursor-pointer select-none" style="background:${checked ? 'rgba(8,145,178,0.14)' : 'rgba(15,23,42,0.45)'};border-color:${checked ? 'rgba(34,211,238,0.45)' : 'rgba(71,85,105,0.5)'};">
         <input type="checkbox" class="admit-stu-cb" data-sid="${esc(s.id)}" ${checked ? 'checked' : ''} style="accent-color:#06b6d4;width:14px;height:14px;flex-shrink:0;" />
-        <span class="min-w-0 truncate text-[11px] font-semibold" style="color:${checked ? '#f8fafc' : '#94a3b8'};">${esc(s.name)} <span style="opacity:0.7;font-weight:500;">(${esc(s.id)})</span></span>
+        <span class="min-w-0 flex-1 leading-tight">
+          <span class="block truncate text-[11px] font-semibold" style="color:${checked ? '#f8fafc' : '#94a3b8'};">${esc(s.name)} <span style="opacity:0.7;font-weight:500;">(${esc(s.id)})</span></span>
+          <span class="block truncate text-[10px]" style="color:#94a3b8;opacity:0.85;">${esc(meta)}</span>
+        </span>
       </label>`;
     }).join('');
     listEl.querySelectorAll('.admit-stu-cb').forEach(cb => {
@@ -2977,6 +2991,8 @@
       admitExcludedIds = new Set();
       const sInp = document.getElementById('admit-student-search');
       if (sInp) sInp.value = '';
+      const allCb = document.getElementById('admit-all-students');
+      if (allCb) allCb.checked = false;
     }
     const perPage = Number((document.getElementById('admit-per-page') || {}).value) === 3 ? 3 : 4;
     const qrMode = ((document.getElementById('admit-qr-mode') || {}).value) || 'VCARD';
@@ -3570,11 +3586,12 @@
     if (!hasMcq) document.getElementById('ex-mcq-max').value = '';
     if (!hasPrac) document.getElementById('ex-prac-max').value = '';
     if (keepTitle === true || editingExamId) return;
+    const clsLabel = exClass === 'ALL' ? 'All Classes' : exClass;
     if (exType.startsWith('Class Test')) {
       const count = state.exams.filter(e => (e.classYear || 'HSC 1st Year') === exClass && (e.type || '').startsWith('Class Test')).length;
-      document.getElementById('ex-title').value = 'Class Test ' + (count + 1) + ' (' + exClass + ')';
+      document.getElementById('ex-title').value = 'Class Test ' + (count + 1) + ' (' + clsLabel + ')';
     } else {
-      document.getElementById('ex-title').value = exType + ' (' + exClass + ')';
+      document.getElementById('ex-title').value = exType + ' (' + clsLabel + ')';
     }
   }
 
@@ -4666,7 +4683,7 @@
     activeAdmitExamId = (sel && sel.value) || (state.exams[0] && state.exams[0].id) || '';
     renderAdmitCardsModal();
   });
-  ['admit-per-page', 'admit-qr-mode', 'admit-qr-side'].forEach(id => {
+  ['admit-per-page', 'admit-qr-mode', 'admit-qr-side', 'admit-all-students'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', () => { if (activeAdmitExamId) renderAdmitCardsModal(true); });
   });
