@@ -26,6 +26,12 @@
 
   #print-sheet, #print-sheet * { color: #0F172A !important; }
   #print-sheet { background-color: #FFFFFF !important; }
+  #print-sheet .perf-c-green { color: #166534 !important; }
+  #print-sheet .perf-c-red { color: #991b1b !important; }
+  #print-sheet .perf-c-amber { color: #92400e !important; }
+  #print-sheet .perf-c-blue { color: #0369a1 !important; }
+  #print-sheet .perf-c-teal { color: #115e59 !important; }
+  #print-sheet .perf-c-muted { color: #475569 !important; }
 
   /* A4 Exam Admit Card Styles */
   .amc-a4-sheet {
@@ -3156,6 +3162,256 @@
     });
   }
 
+  function buildMonthlyPerfCardHtml(s, opts) {
+    const ym = opts.ym;
+    const monthLabel = opts.monthLabel;
+    const compact = !!opts.compact;
+    const showFees = !!opts.showFees;
+    const showFeeBreakdown = !!opts.showFeeBreakdown;
+    const isHT = s.branch === 'Home Tuition';
+    const subline = isHT
+      ? 'Home Tuition Service &bull; Mobile: 01616397272'
+      : (branchAddressLine() + ' &bull; Mobile: 01616397272');
+
+    // Monthly attendance for this student (stored on s.attendance[YYYY-MM-DD])
+    const attMap = s.attendance || {};
+    const attEntries = Object.keys(attMap)
+      .filter(dt => String(dt).slice(0, 7) === ym && attMap[dt])
+      .sort()
+      .map(dt => {
+        const raw = String(attMap[dt] || '').trim().toUpperCase();
+        const code = raw.startsWith('P') ? 'P' : (raw.startsWith('A') ? 'A' : (raw.startsWith('L') ? 'L' : raw));
+        return { date: String(dt).slice(0, 10), code };
+      });
+    let pCnt = 0, aCnt = 0, lCnt = 0;
+    attEntries.forEach(e => {
+      if (e.code === 'P') pCnt++;
+      else if (e.code === 'A') aCnt++;
+      else if (e.code === 'L') lCnt++;
+    });
+    const attTotal = pCnt + aCnt + lCnt;
+    const attPct = attTotal > 0 ? Math.round(((pCnt + lCnt) / attTotal) * 100) : null;
+
+    const fmtAttDate = iso => {
+      const pts = String(iso || '').split('-');
+      if (pts.length !== 3) return iso;
+      const dObj = new Date(Number(pts[0]), Number(pts[1]) - 1, Number(pts[2]));
+      if (isNaN(dObj.getTime())) return iso;
+      const dNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const mNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return pts[2] + ' ' + mNames[dObj.getMonth()] + ' (' + dNames[dObj.getDay()] + ')';
+    };
+    const attBadge = code => {
+      if (code === 'P') return '<span class="perf-c-green" style="display:inline-block;background:#dcfce7;border:1px solid #86efac;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';white-space:nowrap;">&#10003; Present</span>';
+      if (code === 'A') return '<span class="perf-c-red" style="display:inline-block;background:#fee2e2;border:1px solid #fca5a5;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';white-space:nowrap;">&#10007; Absent</span>';
+      if (code === 'L') return '<span class="perf-c-amber" style="display:inline-block;background:#fef3c7;border:1px solid #fcd34d;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';white-space:nowrap;">Late</span>';
+      return esc(code);
+    };
+    const attColsPerRow = compact ? 3 : 2;
+    const attMaxEntries = compact ? 15 : 31;
+    const attShown = attEntries.slice(0, attMaxEntries);
+    const attExtra = Math.max(0, attEntries.length - attShown.length);
+    let attTableHtml = '';
+    if (attShown.length) {
+      const attRowCount = Math.ceil(attShown.length / attColsPerRow);
+      let headCells = '';
+      for (let c = 0; c < attColsPerRow; c++) {
+        headCells += '<th style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:left;">Date</th><th style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;width:' + (compact ? '64px' : '84px') + ';">Status</th>';
+      }
+      let bodyRows = '';
+      for (let r = 0; r < attRowCount; r++) {
+        const bg = r % 2 === 1 ? '#f8fafc' : '#ffffff';
+        let cells = '';
+        for (let c = 0; c < attColsPerRow; c++) {
+          const item = attShown[r * attColsPerRow + c];
+          if (item) {
+            cells += '<td style="padding:2px 5px;border:1px solid #cbd5e1;font-weight:600;white-space:nowrap;">' + esc(fmtAttDate(item.date)) + '</td>' +
+                     '<td style="padding:2px 4px;border:1px solid #cbd5e1;text-align:center;">' + attBadge(item.code) + '</td>';
+          } else {
+            cells += '<td class="perf-c-muted" style="padding:2px 5px;border:1px solid #cbd5e1;">&mdash;</td><td class="perf-c-muted" style="padding:2px 4px;border:1px solid #cbd5e1;text-align:center;">&mdash;</td>';
+          }
+        }
+        bodyRows += '<tr style="background:' + bg + ';">' + cells + '</tr>';
+      }
+      attTableHtml =
+        '<div style="margin-bottom:' + (compact ? '5px' : '9px') + ';">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;background:#e0f2fe;border:1px solid #bae6fd;border-bottom:none;padding:' + (compact ? '3px 7px' : '4.5px 9px') + ';border-radius:4px 4px 0 0;font-size:' + (compact ? '8.5px' : '10px') + ';font-weight:800;">' +
+            '<span>Attendance Record (' + esc(monthLabel) + ')</span>' +
+            '<span style="font-weight:700;display:flex;gap:8px;">' +
+              '<span class="perf-c-green">Present: ' + pCnt + '</span>' +
+              '<span class="perf-c-red">Absent: ' + aCnt + '</span>' +
+              (lCnt ? '<span class="perf-c-amber">Late: ' + lCnt + '</span>' : '') +
+              '<span class="perf-c-muted">Total: ' + attTotal + '</span>' +
+            '</span>' +
+          '</div>' +
+          '<table style="width:100%;border-collapse:collapse;font-size:' + (compact ? '8.2px' : '9.8px') + ';">' +
+            '<thead><tr style="background:#f1f5f9;">' + headCells + '</tr></thead>' +
+            '<tbody>' + bodyRows + '</tbody>' +
+          '</table>' +
+          (attExtra > 0 ? '<div class="perf-c-muted" style="font-size:8px;margin-top:1.5px;">+ ' + attExtra + ' more attendance date(s) in ' + esc(monthLabel) + '</div>' : '') +
+        '</div>';
+    } else {
+      attTableHtml =
+        '<div class="perf-c-muted" style="margin-bottom:' + (compact ? '5px' : '9px') + ';border:1px dashed #cbd5e1;border-radius:4px;padding:' + (compact ? '4px' : '6px') + ';text-align:center;font-size:' + (compact ? '8.5px' : '10px') + ';">No attendance recorded for ' + esc(monthLabel) + '.</div>';
+    }
+
+    // Monthly exams for this student
+    const stuExams = (state.exams || []).filter(ex => {
+      const dt = String(ex.dateTime || '').slice(0, 7);
+      if (dt !== ym) return false;
+      const hasScore = ex.scores && ex.scores[s.id];
+      return hasScore || examsForStudent(s).some(e => e.id === ex.id);
+    }).sort((a, b) => String(a.dateTime || '').localeCompare(String(b.dateTime || '')));
+
+    let pctSum = 0, satCount = 0;
+    const examRows = stuExams.map(ex => {
+      const maxT = (Number(ex.cqMax) || 0) + (Number(ex.mcqMax) || 0) + (Number(ex.pracMax) || 0);
+      const sc = ex.scores && ex.scores[s.id];
+      const dtShort = String(ex.dateTime || '').slice(0, 10);
+      if (!sc) {
+        return { title: ex.title, date: dtShort, detail: '—', score: 'Not graded', pct: null, status: 'Pending', cls: 'perf-c-muted' };
+      }
+      if (isScoreAbsent(sc)) {
+        return { title: ex.title, date: dtShort, detail: '—', score: 'Absent', pct: null, status: 'Absent', cls: 'perf-c-red' };
+      }
+      const cq = Number(sc.cq) || 0, mcq = Number(sc.mcq) || 0, prac = Number(sc.prac) || 0;
+      const tot = cq + mcq + prac;
+      const pct = maxT > 0 ? Math.round((tot / maxT) * 100) : 0;
+      pctSum += pct; satCount++;
+      const parts = [];
+      if (Number(ex.cqMax) > 0) parts.push('CQ ' + cq + '/' + ex.cqMax);
+      if (Number(ex.mcqMax) > 0) parts.push('MCQ ' + mcq + '/' + ex.mcqMax);
+      if (Number(ex.pracMax) > 0) parts.push('Pr ' + prac + '/' + ex.pracMax);
+      const cls = pct >= 80 ? 'perf-c-green' : pct >= 50 ? 'perf-c-blue' : 'perf-c-red';
+      return { title: ex.title, date: dtShort, detail: parts.join(', ') || 'Written', score: tot + (maxT ? '/' + maxT : ''), pct: pct, status: pct + '%', cls: cls };
+    });
+
+    const avgPct = satCount > 0 ? Math.round(pctSum / satCount) : null;
+    const ledger = calcLedger(s);
+    let remark = 'Keep up regular practice and timely homework submission.';
+    if (avgPct !== null && avgPct >= 80 && (attPct === null || attPct >= 80)) {
+      remark = 'Excellent monthly performance and strong consistency. Keep it up!';
+    } else if (avgPct !== null && avgPct < 50) {
+      remark = 'Needs urgent attention — exam average is below 50%. Guardian supervision recommended.';
+    } else if (attPct !== null && attPct < 75) {
+      remark = 'Attendance is below 75% this month. Regular class attendance is essential for progress.';
+    } else if (avgPct !== null && avgPct >= 60) {
+      remark = 'Good effort this month — focus on weak chapters to reach 80%+.';
+    }
+
+    const maxRows = compact ? 4 : 12;
+    const shownRows = examRows.slice(0, maxRows);
+    const extraRows = Math.max(0, examRows.length - shownRows.length);
+
+    const tableHtml = shownRows.length
+      ? `<table style="width:100%;border-collapse:collapse;font-size:${compact ? '8.8px' : '10.2px'};">
+          <thead>
+            <tr style="background:#f1f5f9;text-align:left;">
+              <th style="padding:3px 5px;border:1px solid #cbd5e1;">Exam / Class Test</th>
+              <th style="padding:3px 5px;border:1px solid #cbd5e1;width:72px;">Date</th>
+              <th style="padding:3px 5px;border:1px solid #cbd5e1;">Breakdown</th>
+              <th style="padding:3px 5px;border:1px solid #cbd5e1;width:58px;text-align:center;">Score</th>
+              <th style="padding:3px 5px;border:1px solid #cbd5e1;width:54px;text-align:center;">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${shownRows.map((r, rIdx) => `
+              <tr style="background:${rIdx % 2 === 1 ? '#f8fafc' : '#ffffff'};">
+                <td style="padding:2.5px 5px;border:1px solid #cbd5e1;font-weight:700;">${esc(r.title)}</td>
+                <td class="perf-c-muted" style="padding:2.5px 5px;border:1px solid #cbd5e1;">${esc(r.date)}</td>
+                <td style="padding:2.5px 5px;border:1px solid #cbd5e1;">${esc(r.detail)}</td>
+                <td style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${esc(r.score)}</td>
+                <td class="${r.cls}" style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;font-weight:800;">${esc(r.status)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>${extraRows > 0 ? `<div class="perf-c-muted" style="font-size:8.5px;margin-top:2px;">+ ${extraRows} more exam(s) recorded this month</div>` : ''}`
+      : `<div class="perf-c-muted" style="border:1px dashed #cbd5e1;border-top:none;border-radius:0 0 4px 4px;padding:7px;text-align:center;font-size:${compact ? '9px' : '10.5px'};">No exams recorded for ${esc(monthLabel)}.</div>`;
+
+    const feeBreakdownHtml = showFeeBreakdown ? `
+      <div style="margin-top:8px;border:1px solid #cbd5e1;border-radius:5px;padding:6px 9px;background:#f8fafc;font-size:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;">
+        <span><span class="perf-c-muted">Prev Due:</span> <strong>${ledger.prevDue} BDT</strong></span>
+        <span><span class="perf-c-muted">Net Fee:</span> <strong>${ledger.netFee} BDT</strong></span>
+        <span><span class="perf-c-muted">Fines:</span> <strong>${ledger.fine} BDT</strong></span>
+        <span><span class="perf-c-muted">Manual:</span> <strong>${ledger.manualTotal} BDT</strong></span>
+        <span><span class="perf-c-muted">Paid:</span> <strong class="perf-c-green">${ledger.paid} BDT</strong></span>
+        <span><span class="perf-c-muted">Remaining Due:</span> <strong class="${ledger.due > 0 ? 'perf-c-red' : 'perf-c-green'}">${ledger.due} BDT</strong></span>
+      </div>` : '';
+
+    const kpiCols = showFees ? 'repeat(3,1fr)' : 'repeat(2,1fr)';
+    const photoSz = compact ? 42 : 54;
+    return `<div class="amc-admit-card" style="padding:${compact ? '7px 9px' : '10px 12px'};">
+      <div class="amc-admit-inner" style="padding:${compact ? '8px 11px' : '12px 15px'};gap:${compact ? '6px' : '9px'};justify-content:space-between;">
+        <!-- Header -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px solid #0f172a;padding-bottom:${compact ? '4px' : '6px'};">
+          <div>
+            <div style="font-size:${compact ? '12.5px' : '15px'};font-weight:900;letter-spacing:0.4px;">ABRAR MATH COACHING</div>
+            <div class="perf-c-muted" style="font-size:${compact ? '8.5px' : '10px'};">Md. Nurul Abrar &bull; Lecturer (Math), IPSC, Ctg &bull; ${subline}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <span class="perf-c-teal" style="display:inline-block;background:#ccfbf1;border:1px solid #5eead4;border-radius:4px;padding:2px 7px;font-size:${compact ? '8px' : '9.5px'};font-weight:900;text-transform:uppercase;">Monthly Performance Report</span>
+            <div style="font-size:${compact ? '9px' : '10.5px'};font-weight:800;margin-top:2px;">${esc(monthLabel)}</div>
+          </div>
+        </div>
+
+        <!-- Student Info -->
+        <div style="display:flex;align-items:center;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:${compact ? '5px 8px' : '7px 10px'};">
+          <div style="border:1px solid #cbd5e1;border-radius:4px;padding:1.5px;background:#fff;flex-shrink:0;">${buildAdmitPhotoHtml(s, photoSz, photoSz)}</div>
+          <div style="flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:${compact ? '9.5px' : '11px'};">
+            <div><span class="perf-c-muted">Student:</span> <strong>${esc(s.name)}</strong></div>
+            <div><span class="perf-c-muted">Student ID:</span> <strong class="perf-c-blue">${esc(s.id)}</strong></div>
+            <div><span class="perf-c-muted">Class:</span> <strong>${esc(s.classYear || '—')}</strong></div>
+            <div><span class="perf-c-muted">Batch:</span> <strong>${esc(s.branch || '—')}${s.slot ? ' &bull; ' + esc(s.slot) : ''}</strong></div>
+          </div>
+        </div>
+
+        <!-- KPI Summary -->
+        <div style="display:grid;grid-template-columns:${kpiCols};gap:7px;">
+          <div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '6px 9px'};background:#ffffff;">
+            <div class="perf-c-muted" style="font-size:${compact ? '8px' : '9px'};font-weight:700;text-transform:uppercase;">Attendance (${esc(monthLabel.split(' ')[0])})</div>
+            <div class="${attPct !== null && attPct < 75 ? 'perf-c-red' : 'perf-c-green'}" style="font-size:${compact ? '12px' : '14px'};font-weight:900;">${attPct !== null ? attPct + '%' : '—'} <span style="font-size:${compact ? '8.5px' : '10px'};font-weight:700;">(${pCnt}P / ${aCnt}A${lCnt ? ' / ' + lCnt + 'L' : ''})</span></div>
+          </div>
+          <div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '6px 9px'};background:#ffffff;">
+            <div class="perf-c-muted" style="font-size:${compact ? '8px' : '9px'};font-weight:700;text-transform:uppercase;">Exam Average</div>
+            <div class="${avgPct !== null && avgPct < 50 ? 'perf-c-red' : 'perf-c-blue'}" style="font-size:${compact ? '12px' : '14px'};font-weight:900;">${avgPct !== null ? avgPct + '%' : '—'} <span style="font-size:${compact ? '8.5px' : '10px'};font-weight:700;">(${satCount} exam${satCount === 1 ? '' : 's'})</span></div>
+          </div>
+          ${showFees ? `<div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '6px 9px'};background:#ffffff;">
+            <div class="perf-c-muted" style="font-size:${compact ? '8px' : '9px'};font-weight:700;text-transform:uppercase;">Fee Status</div>
+            <div class="${ledger.due > 0 ? 'perf-c-amber' : 'perf-c-green'}" style="font-size:${compact ? '11px' : '13px'};font-weight:900;">${ledger.due > 0 ? ('Due: ' + ledger.due + ' BDT') : 'All Clear'} <span class="perf-c-muted" style="font-size:${compact ? '8.5px' : '9.5px'};font-weight:600;">(Paid ${ledger.paid})</span></div>
+          </div>` : ''}
+        </div>
+
+        <!-- Attendance & Exam Results Tables -->
+        <div style="flex:1;">
+          ${attTableHtml}
+          <div style="background:#e0f2fe;border:1px solid #bae6fd;border-bottom:none;padding:${compact ? '3px 7px' : '4.5px 9px'};border-radius:4px 4px 0 0;font-size:${compact ? '8.5px' : '10px'};font-weight:800;display:flex;justify-content:space-between;align-items:center;">
+            <span>Exam Performance (${esc(monthLabel)})</span>
+            <span class="perf-c-blue" style="font-weight:700;">${satCount} exam${satCount === 1 ? '' : 's'} graded</span>
+          </div>
+          ${tableHtml}
+          ${feeBreakdownHtml}
+        </div>
+
+        <!-- Teacher Remark -->
+        <div style="background:#f8fafc;border-left:3px solid #0d9488;padding:${compact ? '4px 7px' : '6px 9px'};font-size:${compact ? '8.8px' : '10px'};">
+          <strong>Teacher's Remark:</strong> ${esc(remark)}
+        </div>
+
+        <!-- Signatures -->
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:${compact ? '4px' : '8px'};border-top:1px solid #e2e8f0;font-size:${compact ? '8.5px' : '9.5px'};">
+          <div style="text-align:center;min-width:110px;">
+            <div style="border-bottom:1px solid #475569;height:${compact ? '10px' : '16px'};margin-bottom:2px;"></div>
+            <strong>Guardian Signature</strong>
+          </div>
+          <div class="perf-c-muted" style="font-size:${compact ? '7.8px' : '8.8px'};text-align:center;">Please sign &amp; discuss progress with your ward.</div>
+          <div style="text-align:center;min-width:120px;">
+            <div style="border-bottom:1px solid #475569;height:${compact ? '10px' : '16px'};margin-bottom:2px;"></div>
+            <strong>Md. Nurul Abrar (Teacher)</strong>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function renderMonthlyPerfCardsModal(preserveScroll) {
     const monthInp = document.getElementById('perf-month');
     if (monthInp && !monthInp.value) {
@@ -3196,240 +3452,12 @@
     if (sumEl) sumEl.textContent = list.length + '/' + eligible.length + ' selected • ' + pages.length + ' A4 page(s)';
 
     const htmlPages = pages.map((pageStudents, pIdx) => {
-      const cards = pageStudents.map(s => {
-        const isHT = s.branch === 'Home Tuition';
-        const subline = isHT
-          ? 'Home Tuition Service &bull; Mobile: 01616397272'
-          : (branchAddressLine() + ' &bull; Mobile: 01616397272');
-
-        // Monthly attendance for this student (stored on s.attendance[YYYY-MM-DD])
-        const attMap = s.attendance || {};
-        const attEntries = Object.keys(attMap)
-          .filter(dt => String(dt).slice(0, 7) === ym && attMap[dt])
-          .sort()
-          .map(dt => {
-            const raw = String(attMap[dt] || '').trim().toUpperCase();
-            const code = raw.startsWith('P') ? 'P' : (raw.startsWith('A') ? 'A' : (raw.startsWith('L') ? 'L' : raw));
-            return { date: String(dt).slice(0, 10), code };
-          });
-        let pCnt = 0, aCnt = 0, lCnt = 0;
-        attEntries.forEach(e => {
-          if (e.code === 'P') pCnt++;
-          else if (e.code === 'A') aCnt++;
-          else if (e.code === 'L') lCnt++;
-        });
-        const attTotal = pCnt + aCnt + lCnt;
-        const attPct = attTotal > 0 ? Math.round(((pCnt + lCnt) / attTotal) * 100) : null;
-
-        const fmtAttDate = iso => {
-          const pts = String(iso || '').split('-');
-          if (pts.length !== 3) return iso;
-          const dObj = new Date(Number(pts[0]), Number(pts[1]) - 1, Number(pts[2]));
-          if (isNaN(dObj.getTime())) return iso;
-          const dNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-          const mNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          return pts[2] + ' ' + mNames[dObj.getMonth()] + ' (' + dNames[dObj.getDay()] + ')';
-        };
-        const attBadge = code => {
-          if (code === 'P') return '<span style="display:inline-block;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';">&#10003; Present</span>';
-          if (code === 'A') return '<span style="display:inline-block;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';">&#10007; Absent</span>';
-          if (code === 'L') return '<span style="display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:999px;padding:1px 6px;font-weight:800;font-size:' + (compact ? '7.5px' : '9px') + ';">Late</span>';
-          return esc(code);
-        };
-        const attColsPerRow = compact ? 3 : 2;
-        const attMaxEntries = compact ? 15 : 30;
-        const attShown = attEntries.slice(0, attMaxEntries);
-        const attExtra = Math.max(0, attEntries.length - attShown.length);
-        let attTableHtml = '';
-        if (attShown.length) {
-          const attRowCount = Math.ceil(attShown.length / attColsPerRow);
-          let headCells = '';
-          for (let c = 0; c < attColsPerRow; c++) {
-            headCells += '<th style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:left;">Date</th><th style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;width:' + (compact ? '60px' : '78px') + ';">Status</th>';
-          }
-          let bodyRows = '';
-          for (let r = 0; r < attRowCount; r++) {
-            const bg = r % 2 === 1 ? '#f8fafc' : '#ffffff';
-            let cells = '';
-            for (let c = 0; c < attColsPerRow; c++) {
-              const item = attShown[r * attColsPerRow + c];
-              if (item) {
-                cells += '<td style="padding:2px 5px;border:1px solid #cbd5e1;color:#1e293b;font-weight:600;white-space:nowrap;">' + esc(fmtAttDate(item.date)) + '</td>' +
-                         '<td style="padding:2px 4px;border:1px solid #cbd5e1;text-align:center;">' + attBadge(item.code) + '</td>';
-              } else {
-                cells += '<td style="padding:2px 5px;border:1px solid #cbd5e1;color:#cbd5e1;">&mdash;</td><td style="padding:2px 4px;border:1px solid #cbd5e1;text-align:center;color:#cbd5e1;">&mdash;</td>';
-              }
-            }
-            bodyRows += '<tr style="background:' + bg + ';">' + cells + '</tr>';
-          }
-          attTableHtml =
-            '<div style="margin-bottom:' + (compact ? '4px' : '8px') + ';">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;background:#0f172a;color:#f8fafc;padding:' + (compact ? '2.5px 7px' : '4px 9px') + ';border-radius:4px 4px 0 0;font-size:' + (compact ? '8.5px' : '10px') + ';font-weight:800;">' +
-                '<span>Attendance Record (' + esc(monthLabel) + ')</span>' +
-                '<span style="font-weight:700;display:flex;gap:8px;">' +
-                  '<span style="color:#86efac;">Present: ' + pCnt + '</span>' +
-                  '<span style="color:#fca5a5;">Absent: ' + aCnt + '</span>' +
-                  (lCnt ? '<span style="color:#fde68a;">Late: ' + lCnt + '</span>' : '') +
-                  '<span style="color:#cbd5e1;">Total: ' + attTotal + '</span>' +
-                '</span>' +
-              '</div>' +
-              '<table style="width:100%;border-collapse:collapse;font-size:' + (compact ? '8.2px' : '9.8px') + ';">' +
-                '<thead><tr style="background:#e2e8f0;color:#334155;">' + headCells + '</tr></thead>' +
-                '<tbody>' + bodyRows + '</tbody>' +
-              '</table>' +
-              (attExtra > 0 ? '<div style="font-size:8px;color:#64748b;margin-top:1.5px;">+ ' + attExtra + ' more attendance date(s) in ' + esc(monthLabel) + '</div>' : '') +
-            '</div>';
-        } else {
-          attTableHtml =
-            '<div style="margin-bottom:' + (compact ? '4px' : '8px') + ';border:1px dashed #cbd5e1;border-radius:4px;padding:' + (compact ? '4px' : '6px') + ';text-align:center;font-size:' + (compact ? '8.5px' : '10px') + ';color:#64748b;">No attendance recorded for ' + esc(monthLabel) + '.</div>';
-        }
-
-        // Monthly exams for this student
-        const stuExams = (state.exams || []).filter(ex => {
-          const dt = String(ex.dateTime || '').slice(0, 7);
-          if (dt !== ym) return false;
-          const hasScore = ex.scores && ex.scores[s.id];
-          return hasScore || examsForStudent(s).some(e => e.id === ex.id);
-        }).sort((a, b) => String(a.dateTime || '').localeCompare(String(b.dateTime || '')));
-
-        let pctSum = 0, satCount = 0;
-        const examRows = stuExams.map(ex => {
-          const maxT = (Number(ex.cqMax) || 0) + (Number(ex.mcqMax) || 0) + (Number(ex.pracMax) || 0);
-          const sc = ex.scores && ex.scores[s.id];
-          const dtShort = String(ex.dateTime || '').slice(0, 10);
-          if (!sc) {
-            return { title: ex.title, date: dtShort, detail: '—', score: 'Not graded', pct: null, status: 'Pending', color: '#64748b' };
-          }
-          if (isScoreAbsent(sc)) {
-            return { title: ex.title, date: dtShort, detail: '—', score: 'Absent', pct: null, status: 'Absent', color: '#dc2626' };
-          }
-          const cq = Number(sc.cq) || 0, mcq = Number(sc.mcq) || 0, prac = Number(sc.prac) || 0;
-          const tot = cq + mcq + prac;
-          const pct = maxT > 0 ? Math.round((tot / maxT) * 100) : 0;
-          pctSum += pct; satCount++;
-          const parts = [];
-          if (Number(ex.cqMax) > 0) parts.push('CQ ' + cq + '/' + ex.cqMax);
-          if (Number(ex.mcqMax) > 0) parts.push('MCQ ' + mcq + '/' + ex.mcqMax);
-          if (Number(ex.pracMax) > 0) parts.push('Pr ' + prac + '/' + ex.pracMax);
-          const col = pct >= 80 ? '#059669' : pct >= 50 ? '#0284c7' : '#dc2626';
-          return { title: ex.title, date: dtShort, detail: parts.join(', ') || 'Written', score: tot + (maxT ? '/' + maxT : ''), pct: pct, status: pct + '%', color: col };
-        });
-
-        const avgPct = satCount > 0 ? Math.round(pctSum / satCount) : null;
-        const ledger = calcLedger(s);
-        let remark = 'Keep up regular practice and timely homework submission.';
-        if (avgPct !== null && avgPct >= 80 && (attPct === null || attPct >= 80)) {
-          remark = 'Excellent monthly performance and strong consistency. Keep it up!';
-        } else if (avgPct !== null && avgPct < 50) {
-          remark = 'Needs urgent attention — exam average is below 50%. Guardian supervision recommended.';
-        } else if (attPct !== null && attPct < 75) {
-          remark = 'Attendance is below 75% this month. Regular class attendance is essential for progress.';
-        } else if (avgPct !== null && avgPct >= 60) {
-          remark = 'Good effort this month — focus on weak chapters to reach 80%+.';
-        }
-
-        const maxRows = compact ? 4 : 10;
-        const shownRows = examRows.slice(0, maxRows);
-        const extraRows = Math.max(0, examRows.length - shownRows.length);
-
-        const tableHtml = shownRows.length
-          ? `<table style="width:100%;border-collapse:collapse;font-size:${compact ? '9px' : '10.5px'};">
-              <thead>
-                <tr style="background:#f1f5f9;color:#334155;text-align:left;">
-                  <th style="padding:3px 5px;border:1px solid #cbd5e1;">Exam / Class Test</th>
-                  <th style="padding:3px 5px;border:1px solid #cbd5e1;width:72px;">Date</th>
-                  <th style="padding:3px 5px;border:1px solid #cbd5e1;">Breakdown</th>
-                  <th style="padding:3px 5px;border:1px solid #cbd5e1;width:58px;text-align:center;">Score</th>
-                  <th style="padding:3px 5px;border:1px solid #cbd5e1;width:52px;text-align:center;">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${shownRows.map(r => `
-                  <tr>
-                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;font-weight:700;color:#0f172a;">${esc(r.title)}</td>
-                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;color:#475569;">${esc(r.date)}</td>
-                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;color:#334155;">${esc(r.detail)}</td>
-                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${esc(r.score)}</td>
-                    <td style="padding:2.5px 5px;border:1px solid #cbd5e1;text-align:center;font-weight:800;color:${r.color};">${esc(r.status)}</td>
-                  </tr>`).join('')}
-              </tbody>
-            </table>${extraRows > 0 ? `<div style="font-size:8.5px;color:#64748b;margin-top:2px;">+ ${extraRows} more exam(s) recorded this month</div>` : ''}`
-          : `<div style="border:1px dashed #cbd5e1;border-radius:4px;padding:8px;text-align:center;font-size:${compact ? '9.5px' : '11px'};color:#64748b;">No exams recorded for ${esc(monthLabel)}.</div>`;
-
-        const kpiCols = showFees ? 'repeat(3,1fr)' : 'repeat(2,1fr)';
-        const photoSz = compact ? 42 : 56;
-        return `<div class="amc-admit-card" style="padding:${compact ? '7px 9px' : '12px 14px'};">
-          <div class="amc-admit-inner" style="padding:${compact ? '8px 11px' : '14px 16px'};gap:${compact ? '6px' : '10px'};justify-content:space-between;">
-            <!-- Header -->
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px solid #0f172a;padding-bottom:${compact ? '4px' : '7px'};">
-              <div>
-                <div style="font-size:${compact ? '12.5px' : '15px'};font-weight:900;letter-spacing:0.4px;color:#0f172a;">ABRAR MATH COACHING</div>
-                <div style="font-size:${compact ? '8.5px' : '10px'};color:#475569;">Md. Nurul Abrar &bull; Lecturer (Math), IPSC, Ctg &bull; ${subline}</div>
-              </div>
-              <div style="text-align:right;flex-shrink:0;">
-                <span style="display:inline-block;background:#ccfbf1;color:#115e59;border:1px solid #5eead4;border-radius:4px;padding:2px 7px;font-size:${compact ? '8px' : '9.5px'};font-weight:900;text-transform:uppercase;">Monthly Performance Report</span>
-                <div style="font-size:${compact ? '9px' : '10.5px'};font-weight:800;color:#0f172a;margin-top:2px;">${esc(monthLabel)}</div>
-              </div>
-            </div>
-
-            <!-- Student Info -->
-            <div style="display:flex;align-items:center;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:5px;padding:${compact ? '5px 8px' : '8px 10px'};">
-              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:1.5px;background:#fff;flex-shrink:0;">${buildAdmitPhotoHtml(s, photoSz, photoSz)}</div>
-              <div style="flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:${compact ? '9.5px' : '11px'};">
-                <div><span style="color:#64748b;">Student:</span> <strong style="color:#0f172a;">${esc(s.name)}</strong></div>
-                <div><span style="color:#64748b;">Student ID:</span> <strong style="color:#0369a1;">${esc(s.id)}</strong></div>
-                <div><span style="color:#64748b;">Class:</span> <strong>${esc(s.classYear || '—')}</strong></div>
-                <div><span style="color:#64748b;">Batch:</span> <strong>${esc(s.branch || '—')}${s.slot ? ' • ' + esc(s.slot) : ''}</strong></div>
-              </div>
-            </div>
-
-            <!-- KPI Summary -->
-            <div style="display:grid;grid-template-columns:${kpiCols};gap:7px;">
-              <div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '7px 10px'};background:#ffffff;">
-                <div style="font-size:${compact ? '8px' : '9px'};font-weight:700;color:#64748b;text-transform:uppercase;">Attendance (${esc(monthLabel.split(' ')[0])})</div>
-                <div style="font-size:${compact ? '12px' : '14px'};font-weight:900;color:${attPct !== null && attPct < 75 ? '#dc2626' : '#059669'};">${attPct !== null ? attPct + '%' : '—'} <span style="font-size:${compact ? '8.5px' : '10px'};font-weight:700;color:#334155;">(${pCnt}P / ${aCnt}A${lCnt ? ' / ' + lCnt + 'L' : ''})</span></div>
-              </div>
-              <div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '7px 10px'};background:#ffffff;">
-                <div style="font-size:${compact ? '8px' : '9px'};font-weight:700;color:#64748b;text-transform:uppercase;">Exam Average</div>
-                <div style="font-size:${compact ? '12px' : '14px'};font-weight:900;color:${avgPct !== null && avgPct < 50 ? '#dc2626' : '#0284c7'};">${avgPct !== null ? avgPct + '%' : '—'} <span style="font-size:${compact ? '8.5px' : '10px'};font-weight:700;color:#334155;">(${satCount} exam${satCount === 1 ? '' : 's'})</span></div>
-              </div>
-              ${showFees ? `<div style="border:1px solid #cbd5e1;border-radius:5px;padding:${compact ? '4px 7px' : '7px 10px'};background:#ffffff;">
-                <div style="font-size:${compact ? '8px' : '9px'};font-weight:700;color:#64748b;text-transform:uppercase;">Fee Status</div>
-                <div style="font-size:${compact ? '11px' : '13px'};font-weight:900;color:${ledger.due > 0 ? '#d97706' : '#059669'};">${ledger.due > 0 ? ('Due: ' + ledger.due + ' BDT') : 'All Clear'} <span style="font-size:${compact ? '8.5px' : '9.5px'};font-weight:600;color:#475569;">(Paid ${ledger.paid})</span></div>
-              </div>` : ''}
-            </div>
-
-            <!-- Attendance & Exam Results Tables -->
-            <div style="flex:1;">
-              ${attTableHtml}
-              <div style="background:#0f172a;color:#f8fafc;padding:${compact ? '2.5px 7px' : '4px 9px'};border-radius:4px 4px 0 0;font-size:${compact ? '8.5px' : '10px'};font-weight:800;display:flex;justify-content:space-between;">
-                <span>Exam Performance (${esc(monthLabel)})</span>
-                <span style="color:#93c5fd;font-weight:700;">${satCount} exam${satCount === 1 ? '' : 's'} graded</span>
-              </div>
-              ${tableHtml}
-            </div>
-
-            <!-- Teacher Remark -->
-            <div style="background:#f8fafc;border-left:3px solid #0d9488;padding:${compact ? '4px 7px' : '6px 9px'};font-size:${compact ? '8.8px' : '10px'};color:#334155;">
-              <strong style="color:#0f172a;">Teacher's Remark:</strong> ${esc(remark)}
-            </div>
-
-            <!-- Signatures -->
-            <div style="display:flex;align-items:flex-end;justify-content:space-between;border-top:1px solid #e2e8f0;padding-top:${compact ? '6px' : '10px'};margin-top:2px;font-size:${compact ? '8.5px' : '10px'};">
-              <div style="text-align:center;"><div style="width:110px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Guardian Signature</strong></div>
-              <div style="font-size:${compact ? '7.5px' : '8.5px'};color:#64748b;text-align:center;">Please sign &amp; discuss progress with your ward.</div>
-              <div style="text-align:center;"><div style="width:115px;border-bottom:1px solid #475569;margin-bottom:2px;"></div><strong>Md. Nurul Abrar (Teacher)</strong></div>
-            </div>
-          </div>
-        </div>`;
-      }).join('');
-
-      return `<div class="no-print amc-sheet-label" style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 6px 0;">A4 Sheet ${pIdx + 1} of ${pages.length} (${perPage}/page — ${compact ? 'dashed cut-line' : 'full page'})</div><div class="amc-a4-sheet layout-${perPage}">${cards}</div>`;
+      const cards = pageStudents.map(s => buildMonthlyPerfCardHtml(s, { ym, monthLabel, compact, showFees, showFeeBreakdown: false })).join('');
+      return `<div class="amc-sheet-label no-print">A4 Sheet ${pIdx + 1} of ${pages.length} (${perPage}/page${compact ? ' — dashed cut-line' : ' — full page'})</div><div class="amc-a4-sheet layout-${perPage}">${cards}</div>`;
     }).join('');
 
     openPrintModal('Monthly Performance — ' + monthLabel, htmlPages, '', 'perf');
   }
-
   function pdfHeaderHtml(docSubtitle, rightHtml, isHomeTuition) {
     const locLine = isHomeTuition
       ? 'Home Tuition Service &bull; Mobile: <a href="tel:01616397272" style="color:#1d4ed8;font-weight:600;">01616397272</a>'
@@ -3511,29 +3539,31 @@
     setTimeout(() => renderQr('pdf-qr-target', JSON.stringify({ id: s.id, doc: 'marksheet' }), 72), 50);
   }
 
-  function showMonthlyPerformancePdf(id) {
+  function showMonthlyPerformancePdf(id, chosenYm) {
     const s = state.students.find(x => x.id === id);
     if (!s) return;
-    const l = calcLedger(s);
-    const present = Object.values(s.attendance || {}).filter(v => v === 'P').length;
-    const examRows = examsForStudent(s).map(e => {
-      const sc = (e.scores || {})[s.id];
-      const abs = isScoreAbsent(sc);
-      const tot = sc ? (Number(sc.cq) || 0) + (Number(sc.mcq) || 0) + (Number(sc.prac) || 0) : 0;
-      const max = (Number(e.cqMax) || 0) + (Number(e.mcqMax) || 0) + (Number(e.pracMax) || 0);
-      return `<li>${esc(e.title)}: ${abs ? '<strong style="color:#be123c;">Absent</strong>' : ('<strong>' + tot + ' / ' + max + '</strong>')}</li>`;
-    }).join('');
-    const html = `
-      <div class="space-y-4 text-xs">
-        ${pdfHeaderHtml("Monthly Total Performance & Fee Report", '', s.branch === 'Home Tuition')}
-        <p><strong>Student:</strong> ${esc(s.name)} (<span class="mono">${esc(s.id)}</span>) &bull; ${formatStudentSlot(s)} &bull; ${esc(s.classYear)}</p>
-        <div class="grid grid-cols-2 gap-4">
-          <div class="border border-slate-300 p-3 rounded"><strong>1. Attendance &amp; Exams</strong><p>Present: ${present} &bull; Absent: ${l.absentCount}</p><ul class="list-disc pl-4 mt-1">${examRows}</ul></div>
-          <div class="border border-slate-300 p-3 rounded"><strong>2. Payment Summary</strong><p>Previous Due: ${l.prevDue} BDT</p><p>Current Net Fee: ${l.netFee} BDT</p><p>Fines: ${l.fine} BDT</p><p>Manual Charges: ${l.manualTotal} BDT</p><p>Paid: ${l.paid} BDT</p><p class="font-bold border-t mt-1 pt-1">Remaining Due: ${l.due} BDT</p></div>
-        </div>
-      </div>
-    `;
-    openPrintModal('Monthly Performance — ' + s.id, html, s.guardianWa);
+    const now = new Date();
+    const fallbackYm = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    const perfMonthEl = document.getElementById('perf-month');
+    const ym = chosenYm || (perfMonthEl && perfMonthEl.value) || fallbackYm;
+    const monthLabel = formatMonthLabel(ym);
+    const cardHtml = buildMonthlyPerfCardHtml(s, {
+      ym: ym,
+      monthLabel: monthLabel,
+      compact: false,
+      showFees: true,
+      showFeeBreakdown: true
+    });
+    const monthBar = `<div class="no-print" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;padding:7px 10px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;">
+      <strong>Report Month:</strong>
+      <input id="indiv-perf-month" type="month" value="${esc(ym)}" style="border:1px solid #94a3b8;border-radius:6px;padding:4px 8px;background:#ffffff;font-size:12px;font-weight:700;" />
+    </div>`;
+    const htmlOut = monthBar + '<div class="amc-a4-sheet layout-1">' + cardHtml + '</div>';
+    openPrintModal('Monthly Performance — ' + s.id + ' (' + monthLabel + ')', htmlOut, s.guardianWa, false);
+    const mInp = document.getElementById('indiv-perf-month');
+    if (mInp) mInp.addEventListener('change', () => {
+      if (mInp.value) showMonthlyPerformancePdf(id, mInp.value);
+    });
   }
 
   function showFeeReceiptPdf(id) {
