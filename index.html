@@ -2104,7 +2104,12 @@
     const cycleTarget = cycleMap[s.billingType] || 0;
     const isCycle = cycleTarget > 0;
     const isExamOnly = s.billingType === 'exam_only';
-    const netFee = isExamOnly ? 0 : Math.max(0, (Number(s.monthlyFee) || 0) - (Number(s.scholarship) || 0));
+    const cycleOffset = isCycle ? Math.max(0, Number(s.cycleOffset) || 0) : 0;
+    const activePresent = isCycle ? Math.max(0, presentCount - cycleOffset) : presentCount;
+    const cyclesBilled = isCycle ? Math.max(1, Math.ceil(activePresent / cycleTarget)) : 1;
+    const inCycle = isCycle ? (activePresent === 0 ? 0 : (((activePresent - 1) % cycleTarget) + 1)) : 0;
+    const unitFee = isExamOnly ? 0 : Math.max(0, (Number(s.monthlyFee) || 0) - (Number(s.scholarship) || 0));
+    const netFee = isCycle ? (unitFee * cyclesBilled) : unitFee;
     const fine = (s.branch === 'Home Tuition' || isExamOnly) ? 0 : (Number(s.manualAbsentFine) || 0);
     const manualTotal = (s.manualCharges || []).reduce((acc, c) => acc + (Number(c.amount) || 0), 0);
     const prevDue = Number(s.previousDue) || 0;
@@ -2112,7 +2117,7 @@
     const totalBill = prevDue + netFee + fine + manualTotal;
     const due = Math.max(0, totalBill - paid);
     const credit = Math.max(0, paid - totalBill);          // paid more than billed = advance, shown instead of being lost
-    return { isCycle, isExamOnly, cycleTarget, presentCount, netFee, absentCount, fine, manualTotal, prevDue, paid, totalBill, due, credit };
+    return { isCycle, isExamOnly, cycleTarget, cycleOffset, activePresent, cyclesBilled, inCycle, unitFee, presentCount, netFee, absentCount, fine, manualTotal, prevDue, paid, totalBill, due, credit };
   }
 
   function getClasses() {
@@ -2393,14 +2398,16 @@
               <span class="mono text-xs font-bold text-cyan-400">${esc(s.id)}</span>
               <span class="text-sm font-bold text-white-adapt">${esc(s.name)}</span>
             </div>
-            <p class="text-xs muted">Prev: <strong>${l.prevDue}</strong> + ${l.isExamOnly ? '<span style="color:#fbbf24;font-weight:800;">Exam Batch</span>' : l.isCycle ? `Cycle (${l.presentCount}/${l.cycleTarget})` : 'Fee'}: <strong>${l.netFee}</strong> + Fine: <strong>${l.fine}</strong> + Manual: <strong>${l.manualTotal}</strong> &minus; Paid: <strong>${l.paid}</strong></p>
-            ${(s.manualCharges && s.manualCharges.length) ? `<div class="flex flex-wrap gap-1.5 pt-1">${s.manualCharges.map((c, idx) => `<span class="surface-2 border rounded-lg px-2 py-0.5 text-[11px] flex items-center gap-1.5"><span>${esc(c.title)}: <strong>${c.amount}</strong></span><button type="button" data-edit-chg="${idx}" data-id="${esc(s.id)}" class="text-cyan-400 font-bold">Edit</button><button type="button" data-del-chg="${idx}" data-id="${esc(s.id)}" class="text-rose-400 font-bold">&times;</button></span>`).join('')}</div>` : ''}
+            <p class="text-xs muted">Prev: <strong>${l.prevDue}</strong> + ${l.isExamOnly ? '<span style="color:#fbbf24;font-weight:800;">Exam Batch</span>' : l.isCycle ? `Cycle ${l.cyclesBilled} (${l.inCycle}/${l.cycleTarget})${l.cyclesBilled > 1 ? ' &times;' + l.cyclesBilled : ''}` : 'Fee'}: <strong>${l.netFee}</strong> + Fine: <strong>${l.fine}</strong> + Manual: <strong>${l.manualTotal}</strong> &minus; Paid: <strong>${l.paid}</strong></p>
+            ${(s.manualCharges && s.manualCharges.length) ? `<div class="flex flex-wrap gap-1.5 pt-1">${s.manualCharges.map((c, idx) => `<span class="surface-2 border rounded-lg px-2 py-1 text-[11px] flex items-center gap-2"><span>${esc(c.title)}: <strong>${c.amount}</strong></span><button type="button" data-edit-chg="${idx}" data-id="${esc(s.id)}" class="text-cyan-400 font-bold">Edit</button><button type="button" data-del-chg="${idx}" data-id="${esc(s.id)}" class="text-rose-400 font-bold">Cancel</button></span>`).join('')}</div>` : ''}
           </div>
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="mono text-sm font-bold ${l.due > 0 ? 'text-rose-400' : 'text-emerald-400'} mr-1">${l.credit > 0 ? 'Advance: ' + l.credit : 'Due: ' + l.due} BDT</span>
             ${l.due > 0 ? `<button data-action="notify-due-stu" data-id="${esc(s.id)}" class="bg-rose-500/20 text-rose-300 border border-rose-500/30 px-2.5 py-1.5 rounded-xl text-xs font-bold">&#128276; Notify</button>` : ''}
             <button data-action="add-charge" data-id="${esc(s.id)}" class="surface-2 border px-2.5 py-1.5 rounded-xl text-xs font-semibold">+ Charge</button>
             <button data-action="collect-pay" data-id="${esc(s.id)}" class="bg-emerald-500 text-slate-950 px-3 py-1.5 rounded-xl text-xs font-bold">Collect</button>
+            <button data-action="edit-paid" data-id="${esc(s.id)}" class="surface-2 border px-2.5 py-1.5 rounded-xl text-xs font-semibold" style="color:#fbbf24;border-color:rgba(251,191,36,0.35);">Edit Paid</button>
+            ${l.isCycle ? `<button data-action="new-cycle" data-id="${esc(s.id)}" class="px-2.5 py-1.5 rounded-xl text-xs font-bold" style="background:rgba(139,92,246,0.18);color:#c4b5fd;border:1px solid rgba(167,139,250,0.4);">New Cycle</button>` : ''}
             <button data-action="fee-receipt-pdf" data-id="${esc(s.id)}" class="bg-cyan-500/15 text-cyan-400 px-2.5 py-1.5 rounded-xl text-xs font-semibold">Receipt PDF</button>
           </div>
         </div>
@@ -4208,12 +4215,15 @@
       const sid = e.target.dataset.id;
       const s = state.students.find(x => x.id === sid);
       if (!s || !s.manualCharges) return;
+      const targetChg = s.manualCharges[Number(delIdx)];
+      if (!targetChg) return;
+      if (!confirm('Cancel manual charge "' + targetChg.title + '" (' + targetChg.amount + ' BDT) for ' + s.name + '?')) return;
       const removed = s.manualCharges.splice(Number(delIdx), 1)[0];
       if (!removed) return;
       saveState();
       pushToSheet({ action: 'deleteCharge', chargeId: removed.chargeId || '', studentId: sid, title: removed.title, amount: removed.amount });
       renderAll();
-      showToast('Removed charge: ' + removed.title);
+      showToast('Cancelled charge: ' + removed.title);
       return;
     }
     const act = e.target.dataset.action, id = e.target.dataset.id;
@@ -4235,6 +4245,38 @@
       document.getElementById('pay-breakdown').innerHTML = `<p>Prev: ${l.prevDue} &bull; Fee: ${l.netFee} &bull; Fine: ${l.fine} &bull; Manual: ${l.manualTotal}</p><p><strong>Due: ${l.due} BDT</strong></p>`;
       document.getElementById('pay-amount').value = l.due;
       document.getElementById('modal-pay').classList.remove('hidden');
+    } else if (act === 'edit-paid') {
+      const curPaid = Number(s.paidCurrent) || 0;
+      const raw = prompt('Edit / Cancel Paid amount for ' + s.name + ' (' + s.id + ')\nCurrent Paid: ' + curPaid + ' BDT\n\nEnter corrected total Paid amount (enter 0 to cancel all):', String(curPaid));
+      if (raw === null) return;
+      const newPaid = Number(String(raw).trim());
+      if (!isFinite(newPaid) || newPaid < 0) { showToast('Enter a valid amount (0 or higher)'); return; }
+      s.paidCurrent = Math.round(newPaid);
+      saveState();
+      pushToSheet({ action: 'collectPayment', studentId: s.id, paidCurrent: s.paidCurrent });
+      renderAll();
+      showToast('Updated Paid for ' + s.name + ' to ' + s.paidCurrent + ' BDT');
+    } else if (act === 'new-cycle') {
+      const l = calcLedger(s);
+      if (!l.isCycle) return;
+      const msg = 'Start a fresh ' + l.cycleTarget + '-class cycle for ' + s.name + '?\n\n' +
+        '• Current classes counted: ' + l.activePresent + ' (Cycle ' + l.cyclesBilled + ': ' + l.inCycle + '/' + l.cycleTarget + ')\n' +
+        '• Remaining Due carried to Prev Due: ' + l.due + ' BDT\n' +
+        '• Advance carried to Paid: ' + l.credit + ' BDT\n' +
+        '• New cycle starts at 0/' + l.cycleTarget + ' (attendance history is kept).';
+      if (!confirm(msg)) return;
+      const oldCharges = (s.manualCharges || []).slice();
+      s.previousDue = l.due;
+      s.paidCurrent = l.credit;
+      s.cycleOffset = l.presentCount;
+      s.manualCharges = [];
+      saveState();
+      pushToSheet({ action: 'updateStudent', student: { id: s.id, previousDue: s.previousDue, paidCurrent: s.paidCurrent, cycleOffset: s.cycleOffset } });
+      oldCharges.forEach(c => {
+        pushToSheet({ action: 'deleteCharge', chargeId: c.chargeId || '', studentId: s.id, title: c.title, amount: c.amount });
+      });
+      renderAll();
+      showToast('Started new ' + l.cycleTarget + '-class cycle for ' + s.name);
     } else if (act === 'fee-receipt-pdf') { showFeeReceiptPdf(id); }
     else if (act === 'notify-due-stu') {
       const l = calcLedger(s);
