@@ -340,6 +340,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <button id="btn-start-new-month" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold whitespace-nowrap">Start New Month</button>
         <button id="btn-open-batch-charge" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-bold whitespace-nowrap">+ Batch Charge</button>
+        <button id="btn-undo-batch-charge" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap" style="background:rgba(244,63,94,0.18);color:#fda4af;border:1px solid rgba(244,63,94,0.4);">Remove Batch Charge</button>
         <button id="btn-notify-all-due" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-bold whitespace-nowrap">&#128276; Notify Due</button>
         <button id="btn-monthly-summary-pdf" type="button" class="px-3 py-1.5 rounded-xl surface-2 border border-emerald-500/40 text-emerald-300 text-xs font-bold whitespace-nowrap">&#128202; Monthly PDF</button>
         <select id="fee-filter-status" class="inp text-xs border rounded-xl px-3 py-1.5">
@@ -1024,6 +1025,24 @@
         <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold">Apply to All</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- MODAL: REMOVE / UNDO BATCH CHARGE -->
+<div id="modal-undo-batch-charge" class="no-print hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
+  <div class="surface border rounded-2xl max-w-md w-full p-5 space-y-3.5" style="max-height:82vh;display:flex;flex-direction:column;">
+    <div class="flex items-center justify-between border-b border-slate-700/40 pb-2">
+      <h2 class="text-base font-bold text-white-adapt">Remove Batch Charge</h2>
+      <button type="button" data-close="modal-undo-batch-charge" class="muted text-lg font-bold">&times;</button>
+    </div>
+    <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+      <input id="ubc-all-students" type="checkbox" checked style="accent-color:#06b6d4;width:14px;height:14px;">
+      <span class="muted">Scan all students (uncheck to limit to current top filter)</span>
+    </label>
+    <div id="ubc-list" class="space-y-2 overflow-y-auto pr-1 text-xs" style="flex:1;min-height:80px;"></div>
+    <div class="flex justify-end pt-1">
+      <button type="button" data-close="modal-undo-batch-charge" class="surface-2 border px-3.5 py-2 rounded-xl text-xs font-semibold">Close</button>
+    </div>
   </div>
 </div>
 
@@ -4339,6 +4358,79 @@
       openNotifyDueModal([{ studentId: s.id, studentName: s.name, due: l.due, fine: l.fine }]);
     }
   });
+
+  function renderUndoBatchChargeModal() {
+    const listEl = document.getElementById('ubc-list');
+    if (!listEl) return;
+    const scanAll = !!(document.getElementById('ubc-all-students') && document.getElementById('ubc-all-students').checked);
+    const pool = scanAll ? state.students : filteredStudents();
+    const groups = new Map();
+    pool.forEach(s => {
+      (s.manualCharges || []).forEach(c => {
+        const title = String(c.title || '').trim();
+        const amt = Number(c.amount) || 0;
+        const key = title.toLowerCase() + '||' + amt;
+        if (!groups.has(key)) groups.set(key, { key, title, amount: amt, count: 0, students: new Set() });
+        const g = groups.get(key);
+        g.count++;
+        g.students.add(s.id);
+      });
+    });
+    const arr = Array.from(groups.values()).sort((a, b) => b.count - a.count || a.title.localeCompare(b.title));
+    if (!arr.length) {
+      listEl.innerHTML = '<p class="muted text-center py-6">No manual charges found' + (scanAll ? '.' : ' in current filter.') + '</p>';
+      return;
+    }
+    listEl.innerHTML = arr.map((g, idx) => `
+      <div class="surface-2 border rounded-xl p-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <p class="font-bold text-white-adapt truncate">${esc(g.title || '(Untitled Charge)')}</p>
+          <p class="text-[11px] muted">${g.amount} BDT &bull; ${g.students.size} student${g.students.size === 1 ? '' : 's'}${g.count > g.students.size ? ' (' + g.count + ' entries)' : ''}</p>
+        </div>
+        <button type="button" data-ubc-idx="${idx}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0" style="background:rgba(244,63,94,0.2);color:#fda4af;border:1px solid rgba(244,63,94,0.45);">Remove All</button>
+      </div>
+    `).join('');
+    listEl.querySelectorAll('[data-ubc-idx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = arr[Number(btn.getAttribute('data-ubc-idx'))];
+        if (!g) return;
+        if (!confirm('Remove "' + g.title + '" (' + g.amount + ' BDT) from ' + g.students.size + ' student(s)?')) return;
+        let removedEntries = 0;
+        let affectedStudents = 0;
+        pool.forEach(s => {
+          if (!Array.isArray(s.manualCharges) || !s.manualCharges.length) return;
+          const keep = [];
+          let hit = false;
+          s.manualCharges.forEach(c => {
+            const k = String(c.title || '').trim().toLowerCase() + '||' + (Number(c.amount) || 0);
+            if (k === g.key) {
+              hit = true;
+              removedEntries++;
+              pushToSheet({ action: 'deleteCharge', chargeId: c.chargeId || '', studentId: s.id, title: c.title, amount: c.amount });
+            } else {
+              keep.push(c);
+            }
+          });
+          if (hit) {
+            s.manualCharges = keep;
+            affectedStudents++;
+          }
+        });
+        saveState();
+        renderAll();
+        renderUndoBatchChargeModal();
+        showToast('Removed "' + g.title + '" from ' + affectedStudents + ' student(s)');
+      });
+    });
+  }
+
+  const btnUndoBatchCharge = document.getElementById('btn-undo-batch-charge');
+  if (btnUndoBatchCharge) btnUndoBatchCharge.addEventListener('click', () => {
+    renderUndoBatchChargeModal();
+    document.getElementById('modal-undo-batch-charge').classList.remove('hidden');
+  });
+  const ubcAllCb = document.getElementById('ubc-all-students');
+  if (ubcAllCb) ubcAllCb.addEventListener('change', renderUndoBatchChargeModal);
 
   const btnCycZero = document.getElementById('btn-cyc-zero');
   if (btnCycZero) btnCycZero.addEventListener('click', () => {
